@@ -1,0 +1,2853 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Binomialer &amp; Ekvationer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html {
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .shake {
+      animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(3px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); border-color: #f59e0b; }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); border-color: #d97706; }
+    }
+
+    .pulse-amber {
+      animation: pulseAmber 1.2s ease-in-out 2;
+    }
+
+    .area-cell {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .workspace-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .workspace-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .workspace-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.5);
+      border-radius: 3px;
+    }
+
+    /* Dark Mode Overrides */
+    body.dark-mode {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    body.dark-mode .surface-card {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+    body.dark-mode .surface-sub {
+      background-color: #0f172a;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    body.dark-mode .text-muted {
+      color: #94a3b8;
+    }
+    body.dark-mode .math-input {
+      background-color: #0f172a;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    body.dark-mode .math-input:disabled {
+      background-color: #1e293b;
+      color: #94a3b8;
+      border-color: #334155;
+    }
+    body.dark-mode .sym-btn {
+      background-color: #334155;
+      border-color: #475569;
+      color: #f1f5f9;
+    }
+    body.dark-mode .sym-btn:hover {
+      background-color: #475569;
+    }
+    body.dark-mode .tab-btn {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+    body.dark-mode .tab-btn.active {
+      background-color: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    body.dark-mode .tab-btn:disabled {
+      background-color: #0f172a;
+      color: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 flex flex-col">
+
+  <!-- COMPACT SINGLE-ROW HEADER (50px) -->
+  <header class="surface-card bg-white border-b border-slate-300 h-[50px] px-3 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="font-extrabold text-[19px] tracking-tight truncate">Binomialer &amp; Ekvationer</span>
+    </div>
+
+    <!-- Phase Tabs (Landing "Modell" + 4 Graded Phases) -->
+    <nav class="flex items-center gap-1 overflow-x-auto" id="phase-nav">
+      <button onclick="switchTab(0)" id="tab-0" class="tab-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 text-[15px] font-semibold transition whitespace-nowrap">
+        Modell
+      </button>
+      <button onclick="switchTab(1)" id="tab-1" class="tab-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 text-[15px] font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>1. Begrepp</span>
+        <span id="badge-1" class="text-[14px] font-bold">0/6</span>
+      </button>
+      <button onclick="switchTab(2)" id="tab-2" disabled class="tab-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-100 text-slate-400 text-[15px] font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>2. Binomialer</span>
+        <span id="badge-2" class="text-[14px] font-bold">🔒</span>
+      </button>
+      <button onclick="switchTab(3)" id="tab-3" disabled class="tab-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-100 text-slate-400 text-[15px] font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>3. Ekvationer</span>
+        <span id="badge-3" class="text-[14px] font-bold">🔒</span>
+      </button>
+      <button onclick="switchTab(4)" id="tab-4" disabled class="tab-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-100 text-slate-400 text-[15px] font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>4. Utmaning</span>
+        <span id="badge-4" class="text-[14px] font-bold">🔒</span>
+      </button>
+    </nav>
+
+    <!-- Right Controls: Reference Panel Toggle + Dark/Light Mode -->
+    <div class="flex items-center gap-1.5 relative">
+      <button id="ref-toggle-btn" onclick="toggleRefPanel()" class="sym-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-100 hover:bg-slate-200 text-[15px] font-bold transition whitespace-nowrap">
+        📐 Regler &amp; Tecken
+      </button>
+      <button id="theme-toggle-btn" onclick="toggleTheme()" class="sym-btn px-2.5 py-1 rounded-md border border-slate-300 bg-slate-100 hover:bg-slate-200 text-[15px] font-semibold transition whitespace-nowrap">
+        Mörkt läge
+      </button>
+
+      <!-- Floating Pull-Down Reference Panel -->
+      <div id="ref-panel" class="hidden surface-card fixed right-3 top-[54px] z-50 w-[37rem] max-w-[94vw] bg-white border-2 border-slate-400 rounded-xl shadow-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <span class="font-extrabold text-[20px]">Snabbguide: Binomialer &amp; Teckenregler</span>
+          <button onclick="toggleRefPanel()" class="px-2.5 py-0.5 rounded bg-slate-200 text-slate-800 font-bold text-[16px]">Stäng ✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-[18px]">
+          <div class="surface-sub bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div class="font-bold text-blue-600 mb-1">Teckenregeln (Multiplikation)</div>
+            <div class="text-[16px] font-semibold mb-1.5">Lika tecken → positivt (+)<br>Olika tecken → negativt (−)</div>
+            <div class="font-mono text-[16px] leading-snug">
+              (+) · (+) = + &nbsp;|&nbsp; (−) · (−) = +<br>
+              (+) · (−) = − &nbsp;|&nbsp; (−) · (+) = −
+            </div>
+          </div>
+          <div class="surface-sub bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div class="font-bold text-emerald-600 mb-1">Minus framför parentes</div>
+            <div class="text-[16px] leading-snug">
+              Utveckla produkten i en parentes först:<br>
+              <span class="font-mono font-bold">−(x² − x − 6) = −x² + x + 6</span><br>
+              Alla tecken inuti byts!
+            </div>
+          </div>
+        </div>
+        <div class="surface-sub bg-purple-50/80 border border-purple-300 p-3 rounded-lg text-[17px]">
+          <span class="font-bold">2×2 Area-modellen:</span> Varje ruta visar produkten av radens faktor (vänster) och kolumnens faktor (upptill):
+          <div class="font-mono font-bold mt-1 text-center text-[19px]">
+            (ax + b)(cx + d) = acx² + adx + bcx + bd
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE CONTAINER (Fits cleanly inside 1366x768) -->
+  <main class="flex-1 flex items-center justify-center p-3 overflow-hidden">
+    <div id="workspace-card" class="surface-card w-full max-w-[1200px] h-full max-h-[660px] bg-white border border-slate-300 rounded-2xl shadow-sm grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+      
+      <!-- LEFT COLUMN: VISUAL MODEL PANEL -->
+      <section id="visual-panel" class="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-200 p-4 flex flex-col justify-between overflow-hidden">
+      </section>
+
+      <!-- RIGHT COLUMN: PROMPT, STEPS, INPUTS & FEEDBACK -->
+      <section id="work-panel" class="md:col-span-7 p-4 flex flex-col justify-between overflow-y-auto workspace-scroll">
+      </section>
+
+    </div>
+  </main>
+
+  <!-- PHASE COMPLETION PROMPT MODAL -->
+  <div id="milestone-modal" class="hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4">
+    <div class="surface-card bg-white border-2 border-emerald-500 rounded-2xl max-w-lg w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="text-[32px] font-extrabold text-emerald-700" id="milestone-modal-title">🎉 Fas 1 avklarad!</div>
+      <p class="text-[19px] font-medium" id="milestone-modal-desc">
+        Du har klarat minimikravet för denna fas. Vill du gå vidare till nästa fas eller stanna och träna mer här?
+      </p>
+      <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+        <button id="milestone-next-btn" onclick="goToNextPhase()" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[18px] transition">
+          Gå vidare till nästa fas →
+        </button>
+        <button onclick="continueTrainingHere()" class="px-5 py-3 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-[18px] transition">
+          Stanna &amp; träna mer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN LOCK MODAL (>3 consecutive mistakes) -->
+  <div id="lock-modal" class="hidden fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
+    <div class="surface-card bg-white border-2 border-red-500 rounded-2xl max-w-lg w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="text-[36px] font-extrabold text-red-600">Paus – Räck upp handen ✋</div>
+      <p class="text-[20px] font-medium">
+        Du har svarat fel 4 gånger i rad. Räck upp handen och be din lärare om hjälp innan du fortsätter.
+      </p>
+      <div id="lock-timer" class="text-[36px] font-mono font-extrabold text-slate-900 bg-slate-100 py-2 rounded-xl border border-slate-300">
+        02:00
+      </div>
+      <div class="pt-2">
+        <button onclick="unlockScreen()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-[18px] transition">
+          Lås upp (Lärare)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & CONFIGURATION
+    // =========================================================================
+    const PHASE_TARGETS = { 1: 6, 2: 6, 3: 5, 4: 5 };
+    const MINUS = '\u2212'; // True mathematical minus sign (−)
+    const SIGN_RULE_REMINDER = 'Kom ihåg teckenregeln: lika tecken ger positivt svar (+), olika tecken ger negativt svar (−).';
+
+    const state = {
+      currentTab: 0, // 0 = Modell, 1 = 1. Begrepp, 2 = 2. Binomialer, 3 = 3. Ekvationer, 4 = 4. Utmaning
+      teacherMode: false, // Hidden Shift+L toggle
+      darkMode: false,
+      consecutiveErrors: 0,
+      lockInterval: null,
+      lockSecondsRemaining: 120,
+      phaseProgress: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      subtypeHistory: { 1: [], 2: [], 3: [], 4: [] },
+      subtypeDecks: { 1: [], 2: [], 3: [], 4: [] },
+
+      // Phase 2 mode: 'guidad' | 'direkt' (auto-transitions at item 3 unless manually toggled)
+      binomMode: 'guidad',
+      binomModeManual: false,
+
+      // Intro explorer ("Modell") state
+      intro: {
+        a: 2,
+        b: 3,
+        c: 1,
+        d: 4,
+        viewState: 'efter'
+      },
+
+      // Current problem state
+      problem: null,
+      visualVisible: true,
+      visualAutoPopped: false,
+      visualState: 'fore',
+      milestoneShown: false,
+      feedback: null
+    };
+
+    // =========================================================================
+    // MATH FORMATTING & PARSING HELPERS
+    // =========================================================================
+    function fmtNum(n) {
+      if (n < 0) return `${MINUS}${Math.abs(n)}`;
+      return `${n}`;
+    }
+
+    function fmtFactor(n, v = '') {
+      if (v === '') {
+        return n < 0 ? `(${MINUS}${Math.abs(n)})` : `${n}`;
+      }
+      if (n === 1) return v;
+      if (n === -1) return `${MINUS}${v}`;
+      return n < 0 ? `(${MINUS}${Math.abs(n)}${v})` : `${n}${v}`;
+    }
+
+    function fmtSignedTerm(coeff, suffix = '', isFirst = false) {
+      if (coeff === 0) return '';
+      const absC = Math.abs(coeff);
+      const sign = coeff < 0 ? MINUS : '+';
+      let mag = '';
+      if (suffix === '') {
+        mag = `${absC}`;
+      } else {
+        mag = absC === 1 ? suffix : `${absC}${suffix}`;
+      }
+      if (isFirst) {
+        return coeff < 0 ? `${MINUS}${mag}` : mag;
+      }
+      return ` ${sign} ${mag}`;
+    }
+
+    function fmtLinear(a, b, v = 'x') {
+      const p1 = fmtSignedTerm(a, v, true);
+      const p2 = fmtSignedTerm(b, '', false);
+      return `${p1}${p2}`.trim();
+    }
+
+    function fmtQuadratic(a, b, c, v = 'x') {
+      const parts = [];
+      if (a !== 0) parts.push(fmtSignedTerm(a, `${v}²`, true));
+      if (b !== 0) parts.push(fmtSignedTerm(b, v, parts.length === 0));
+      if (c !== 0) parts.push(fmtSignedTerm(c, '', parts.length === 0));
+      if (parts.length === 0) return '0';
+      return parts.join('');
+    }
+
+    function normalizeRaw(str) {
+      return (str || '')
+        .replace(/\u2212/g, '-')
+        .replace(/\s+/g, '')
+        .replace(/\*/g, '·')
+        .replace(/([a-zA-Z])\^2/g, '$1²')
+        .toLowerCase();
+    }
+
+    function attachSmartSpacing(inputEl, onFormattedCallback = null) {
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          inputEl.dataset.backspacing = '1';
+        } else {
+          delete inputEl.dataset.backspacing;
+        }
+      });
+
+      inputEl.addEventListener('input', () => {
+        if (inputEl.dataset.backspacing === '1') {
+          if (onFormattedCallback) onFormattedCallback(inputEl.value);
+          return;
+        }
+        const pos = inputEl.selectionStart;
+        const val = inputEl.value;
+        const before = val.slice(0, pos);
+        const after = val.slice(pos);
+
+        let formattedBefore = before
+          .replace(/\^2/g, '²')
+          .replace(/([0-9a-zA-Z²\)])\s*([+\-=−])\s*/g, '$1 $2 ')
+          .replace(/^\s*-\s*/, `${MINUS}`)
+          .replace(/\(\s*-\s*/g, `(${MINUS}`)
+          .replace(/=\s*-\s*/, `= ${MINUS}`);
+
+        if (formattedBefore !== before) {
+          inputEl.value = formattedBefore + after;
+          const newPos = formattedBefore.length;
+          inputEl.setSelectionRange(newPos, newPos);
+        }
+        if (onFormattedCallback) onFormattedCallback(inputEl.value);
+      });
+    }
+
+    function parsePoly(rawStr) {
+      let s = normalizeRaw(rawStr);
+      if (!s) return null;
+      if (/xx/.test(s)) return { error: 'IMPLICIT_XX' };
+      if (/(^|[+\-])1x(?!²)/.test(s) || /(^|[+\-])1x²/.test(s)) return { error: 'EXPLICIT_ONE' };
+      if (/[+\-]{2,}/.test(s)) return { error: 'DOUBLE_SIGN' };
+
+      const tokens = s.match(/[+\-]?[^+\-]+/g);
+      if (!tokens) return null;
+
+      let x2 = 0, x = 0, c = 0;
+      for (let tok of tokens) {
+        let sign = 1;
+        if (tok.startsWith('-')) { sign = -1; tok = tok.slice(1); }
+        else if (tok.startsWith('+')) { tok = tok.slice(1); }
+        if (!tok) return null;
+
+        if (tok.endsWith('x²')) {
+          const coeffStr = tok.slice(0, -2);
+          const coeff = coeffStr === '' ? 1 : Number(coeffStr);
+          if (Number.isNaN(coeff)) return null;
+          x2 += sign * coeff;
+        } else if (tok.endsWith('x')) {
+          const coeffStr = tok.slice(0, -1);
+          const coeff = coeffStr === '' ? 1 : Number(coeffStr);
+          if (Number.isNaN(coeff)) return null;
+          x += sign * coeff;
+        } else {
+          const val = Number(tok);
+          if (Number.isNaN(val)) return null;
+          c += sign * val;
+        }
+      }
+      return { x2, x, c, termCount: tokens.length };
+    }
+
+    function polyEquals(p1, p2) {
+      if (!p1 || !p2 || p1.error || p2.error) return false;
+      return p1.x2 === p2.x2 && p1.x === p2.x && p1.c === p2.c;
+    }
+
+    function parseEquation(rawStr) {
+      const s = normalizeRaw(rawStr);
+      const parts = s.split('=');
+      if (parts.length !== 2 || !parts[0] || !parts[1]) return { error: 'NO_EQUALS' };
+      const lhs = parsePoly(parts[0]);
+      const rhs = parsePoly(parts[1]);
+      if (!lhs || !rhs) return null;
+      if (lhs.error) return { error: lhs.error };
+      if (rhs.error) return { error: rhs.error };
+      return { lhs, rhs };
+    }
+
+    function parseBinomialSetupEquation(rawStr) {
+      const s = normalizeRaw(rawStr);
+      const eqParts = s.split('=');
+      if (eqParts.length !== 2 || !eqParts[0] || !eqParts[1]) return { error: 'NO_EQUALS' };
+
+      function parseSide(sideStr) {
+        const cleaned = sideStr.replace(/·/g, '');
+        const match = cleaned.match(/^\(([^()]+)\)\(([^()]+)\)$/);
+        if (match) {
+          const f1 = parsePoly(match[1]);
+          const f2 = parsePoly(match[2]);
+          if (f1 && !f1.error && f2 && !f2.error && f1.x2 === 0 && f2.x2 === 0) {
+            return { isProduct: true, factors: [f1, f2] };
+          }
+          return null;
+        }
+        const poly = parsePoly(sideStr);
+        if (!poly || poly.error) return null;
+        return { isProduct: false, poly };
+      }
+
+      const lhs = parseSide(eqParts[0]);
+      const rhs = parseSide(eqParts[1]);
+      if (!lhs || !rhs) return null;
+      return { lhs, rhs };
+    }
+
+    function parseNamedAssignment(rawStr, varName = 'x') {
+      const s = normalizeRaw(rawStr);
+      const parts = s.split('=');
+      if (parts.length !== 2) return { error: 'FORMAT' };
+      let exprPart = null;
+      if (parts[0] === varName) exprPart = parts[1];
+      else if (parts[1] === varName) exprPart = parts[0];
+      else return { error: 'FORMAT' };
+
+      if (!exprPart) return { error: 'FORMAT' };
+      if (exprPart.includes('/')) {
+        const f = exprPart.split('/');
+        if (f.length !== 2 || !f[0] || !f[1]) return null;
+        const num = Number(f[0]);
+        const den = Number(f[1]);
+        if (Number.isNaN(num) || Number.isNaN(den) || den === 0) return null;
+        return { value: num / den, isFraction: true, num, den };
+      }
+      const val = Number(exprPart.replace(',', '.'));
+      if (Number.isNaN(val)) return null;
+      return { value: val, isFraction: false };
+    }
+
+    // =========================================================================
+    // BALANCED SUBTYPE DECK (Max 2 in a row)
+    // =========================================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function nonZeroRand(min, max) {
+      let n = 0;
+      while (n === 0) n = randInt(min, max);
+      return n;
+    }
+
+    function drawSubtype(phase, availableSubtypes) {
+      const hist = state.subtypeHistory[phase];
+      let deck = state.subtypeDecks[phase];
+
+      if (deck.length === 0) {
+        deck = [...availableSubtypes, ...availableSubtypes];
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+      }
+
+      const forbidden = (hist.length >= 2 && hist[hist.length - 1] === hist[hist.length - 2])
+        ? hist[hist.length - 1]
+        : null;
+
+      let idx = deck.findIndex(st => st !== forbidden);
+      if (idx === -1) idx = 0;
+
+      const chosen = deck.splice(idx, 1)[0];
+      state.subtypeDecks[phase] = deck;
+      hist.push(chosen);
+      return chosen;
+    }
+
+    function shuffleUnique(arr) {
+      const unique = [...new Set(arr)];
+      for (let i = unique.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [unique[i], unique[j]] = [unique[j], unique[i]];
+      }
+      return unique;
+    }
+
+    function buildAreaData(a, b, c, d, solvedCells = [], highlightCells = []) {
+      const r1Val = c * a;
+      const r2Val = c * b;
+      const r3Val = d * a;
+      const r4Val = d * b;
+      return {
+        top1: fmtLinear(a, 0),
+        top2: fmtSignedTerm(b, '', false).trim(),
+        left1: fmtLinear(c, 0),
+        left2: fmtSignedTerm(d, '', false).trim(),
+        r1: fmtQuadratic(r1Val, 0, 0),
+        r2: fmtLinear(r2Val, 0),
+        r3: fmtLinear(r3Val, 0),
+        r4: fmtNum(r4Val),
+        r1Val,
+        r2Val,
+        r3Val,
+        r4Val,
+        solvedCells,
+        highlightCells
+      };
+    }
+
+    // =========================================================================
+    // PROBLEM GENERATORS (Dynamic & Progressive)
+    // =========================================================================
+    function generateProblem(phase) {
+      const done = state.phaseProgress[phase];
+
+      // -----------------------------------------------------------------------
+      // FAS 1: BEGREPP (6 questions)
+      // -----------------------------------------------------------------------
+      if (phase === 1) {
+        const allowNeg = done >= 3;
+        const a = done < 3 ? 1 : randInt(1, 2);
+        const c = done < 4 ? 1 : randInt(1, 2);
+        const b = allowNeg ? nonZeroRand(-5, 5) : randInt(2, 6);
+        const d = allowNeg ? nonZeroRand(-5, 5) : randInt(2, 6);
+
+        const expr = `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`;
+        const area = buildAreaData(a, b, c, d, [1, 2, 3, 4], []);
+        const midSum = area.r2Val + area.r3Val;
+
+        let subtype = 'identify_mult';
+        if (done < 4) {
+          subtype = (done % 2 === 0) ? 'identify_mult' : 'combine_x_terms';
+        } else {
+          subtype = drawSubtype(1, ['cancel_x2_eq', 'combine_x_terms']);
+        }
+
+        if (subtype === 'identify_mult') {
+          const targetCell = done === 0 ? 2 : randInt(1, 4);
+          area.highlightCells = [targetCell];
+
+          const multMap = {
+            1: `${fmtFactor(c, 'x')} · ${fmtFactor(a, 'x')}`,
+            2: `${fmtFactor(c, 'x')} · ${fmtFactor(b)}`,
+            3: `${fmtFactor(d)} · ${fmtFactor(a, 'x')}`,
+            4: `${fmtFactor(d)} · ${fmtFactor(b)}`
+          };
+          const correctStr = multMap[targetCell];
+          const choices = shuffleUnique([multMap[1], multMap[2], multMap[3], multMap[4]]);
+
+          return {
+            phase: 1,
+            subtype,
+            promptTitle: `Vilken multiplikation gav produkten i Ruta ${targetCell}?`,
+            expression: expr,
+            area,
+            choices,
+            correctChoice: correctStr,
+            hint: `Följ raden åt vänster och kolumnen uppåt från den lila rutan (Ruta ${targetCell}).`
+          };
+        }
+
+        if (subtype === 'combine_x_terms') {
+          area.highlightCells = [2, 3];
+          const prettyAnswer = midSum === 0 ? '0' : fmtLinear(midSum, 0);
+
+          return {
+            phase: 1,
+            subtype,
+            promptTitle: 'Förenkla de markerade x-termerna (Ruta 2 + Ruta 3):',
+            expression: expr,
+            area,
+            targetPoly: { x2: 0, x: midSum, c: 0 },
+            prettyAnswer,
+            inputVal: '',
+            hint: `Lägg ihop termerna som står i de två lila rutorna: ${area.r2} och ${area.r3}.`
+          };
+        }
+
+        area.highlightCells = [1];
+        const doesCancel = Math.random() < 0.5;
+        const rhsCoeff = doesCancel ? area.r1Val : area.r1Val + 1;
+        const eqStr = `${fmtQuadratic(area.r1Val, midSum, area.r4Val)} = ${fmtQuadratic(rhsCoeff, 0, 12)}`;
+        const correctStr = doesCancel ? 'Ja, x²-termerna tar ut varandra' : 'Nej, en x²-term blir kvar';
+        return {
+          phase: 1,
+          subtype,
+          promptTitle: 'Försvinner x²-termen om vi förenklar denna ekvation?',
+          expression: eqStr,
+          area,
+          choices: [
+            'Ja, x²-termerna tar ut varandra',
+            'Nej, en x²-term blir kvar'
+          ],
+          correctChoice: correctStr,
+          hint: `Jämför x²-termen i vänsterledet (${area.r1}) med x²-termen i högerledet (${fmtQuadratic(rhsCoeff, 0, 0)}).`
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // FAS 2: BINOMIALER (6 questions)
+      // - Q1 (done === 0): Simple positive product with 1x, e.g. (x + 2)(x + 3)
+      // - Q2 (done === 1): Negative constants with 1x, e.g. (x + 4)(x - 2)
+      // - Q3 (done === 2): Leading coefficient on one x-term with negative constants
+      // - Q4+ (done >= 3): Leading coefficients on BOTH x-terms with negative constants, e.g. (3x + 2)(4x - 5)
+      // -----------------------------------------------------------------------
+      if (phase === 2) {
+        let a = 1, c = 1, b = 2, d = 3;
+
+        if (done === 0) {
+          a = 1;
+          c = 1;
+          b = randInt(2, 5);
+          d = randInt(2, 5);
+        } else if (done === 1) {
+          a = 1;
+          c = 1;
+          b = randInt(2, 6);
+          d = -randInt(2, 6);
+          if (Math.random() < 0.5) [b, d] = [d, b];
+          while (c * b + d * a === 0) d = -randInt(2, 6);
+        } else if (done === 2) {
+          a = randInt(2, 3);
+          c = 1;
+          b = nonZeroRand(-5, 5);
+          d = -randInt(2, 6);
+          if (b < 0 && Math.random() < 0.5) d = randInt(2, 6);
+          if (Math.random() < 0.5) {
+            [a, c] = [c, a];
+            [b, d] = [d, b];
+          }
+          while (c * b + d * a === 0) d = nonZeroRand(-6, 6);
+        } else {
+          a = randInt(2, 4);
+          c = randInt(2, 4);
+          b = nonZeroRand(-5, 5);
+          d = -randInt(2, 6);
+          if (Math.random() < 0.45) [b, d] = [d, b];
+          while (c * b + d * a === 0) d = nonZeroRand(-6, 6);
+        }
+
+        const area = buildAreaData(a, b, c, d, [], []);
+        const isGuidad = state.binomMode === 'guidad';
+
+        return {
+          phase: 2,
+          expression: `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          stepStage: isGuidad ? 0 : 1,
+          area,
+          cellTargets: [
+            { x2: area.r1Val, x: 0, c: 0 },
+            { x2: 0, x: area.r2Val, c: 0 },
+            { x2: 0, x: area.r3Val, c: 0 },
+            { x2: 0, x: 0, c: area.r4Val }
+          ],
+          cellInputs: ['', '', '', ''],
+          finalTarget: { x2: area.r1Val, x: area.r2Val + area.r3Val, c: area.r4Val },
+          finalPretty: fmtQuadratic(area.r1Val, area.r2Val + area.r3Val, area.r4Val),
+          finalInput: '',
+          hint: isGuidad
+            ? `Multiplicera radens faktor (vänster) med kolumnens faktor (upptill) för varje ruta. ${SIGN_RULE_REMINDER}`
+            : `Använd rutan till vänster som stöd: multiplicera ihop termerna och förenkla. ${SIGN_RULE_REMINDER}`
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // FAS 3: EKVATIONER DÄR x² FÖRSVINNER (5 questions)
+      // - Q1 (done === 0): Simple positive product with 1x
+      // - Q2 (done === 1): Negative constants with 1x
+      // - Q3 (done === 2): Leading coefficient on one x-term with negative constants
+      // - Q4+ (done >= 3): Leading coefficients on BOTH x-terms with negative constants, e.g. (3x + 2)(4x - 5) = 12x² + 11
+      // -----------------------------------------------------------------------
+      if (phase === 3) {
+        const subtype = drawSubtype(3, ['eq_binom_left', 'eq_binom_right']);
+        let a = 1, c = 1, b = 2, d = 3, ans = 3;
+
+        if (done === 0) {
+          a = 1;
+          c = 1;
+          b = randInt(2, 5);
+          d = randInt(2, 5);
+          ans = randInt(1, 5);
+        } else if (done === 1) {
+          a = 1;
+          c = 1;
+          b = randInt(2, 6);
+          d = -randInt(2, 6);
+          if (Math.random() < 0.5) [b, d] = [d, b];
+          while (b + d === 0) d = -randInt(2, 6);
+          ans = nonZeroRand(-4, 6);
+        } else if (done === 2) {
+          a = randInt(2, 3);
+          c = 1;
+          b = nonZeroRand(-5, 5);
+          d = -randInt(2, 5);
+          if (Math.random() < 0.5) {
+            [a, c] = [c, a];
+            [b, d] = [d, b];
+          }
+          while (c * b + d * a === 0) d = nonZeroRand(-5, 5);
+          ans = nonZeroRand(-4, 6);
+        } else {
+          a = randInt(2, 4);
+          c = randInt(2, 4);
+          b = nonZeroRand(-5, 5);
+          d = -randInt(2, 5);
+          if (Math.random() < 0.45) [b, d] = [d, b];
+          while (c * b + d * a === 0) d = nonZeroRand(-5, 5);
+          ans = nonZeroRand(-4, 6);
+        }
+
+        const x2Coeff = a * c;
+        const mid = c * b + d * a;
+        const prod = b * d;
+        const rhsConst = mid * ans + prod;
+
+        const binomStr = `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`;
+        const pureQuadStr = fmtQuadratic(x2Coeff, 0, rhsConst);
+        const area = buildAreaData(a, b, c, d, [1, 2, 3, 4], []);
+
+        const isLeft = subtype === 'eq_binom_left';
+        const expression = isLeft ? `${binomStr} = ${pureQuadStr}` : `${pureQuadStr} = ${binomStr}`;
+        const expandedPoly = { x2: x2Coeff, x: mid, c: prod };
+        const pureQuadPoly = { x2: x2Coeff, x: 0, c: rhsConst };
+
+        return {
+          phase: 3,
+          subtype,
+          expression,
+          stepStage: 0,
+          area,
+          expandedLhsTarget: isLeft ? expandedPoly : pureQuadPoly,
+          expandedRhsTarget: isLeft ? pureQuadPoly : expandedPoly,
+          expandedPretty: isLeft
+            ? `${fmtQuadratic(x2Coeff, mid, prod)} = ${pureQuadStr}`
+            : `${pureQuadStr} = ${fmtQuadratic(x2Coeff, mid, prod)}`,
+          expandedInput: '',
+          ans,
+          ansPretty: `x = ${fmtNum(ans)}`,
+          finalInput: '',
+          hint: `Utveckla parenteserna i Steg 1. Sedan tar ${fmtQuadratic(x2Coeff, 0, 0)}-termerna ut varandra på båda sidor.`
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // FAS 4: UTMANING (5 questions, always two-column layout!)
+      // -----------------------------------------------------------------------
+      const subtype = drawSubtype(4, [
+        'geometrisk_area_ekv',
+        'koefficient_framfor_binom',
+        'enkel_minus_dubbel',
+        'dubbel_minus_enkel',
+        'minus_framfor_uttryck',
+        'okant_tal_baklanges'
+      ]);
+
+      // a) Geometry word problem (NO parentheses in text, NO pre-written formula, SVG diagram on left!)
+      if (subtype === 'geometrisk_area_ekv') {
+        const ans = randInt(4, 8);
+        const dNeg = -randInt(1, 3);
+        const bPos = randInt(Math.abs(dNeg) + 1, 7);
+        const mid = bPos + dNeg;
+        const prod = bPos * dNeg;
+        const extraConst = mid * ans + prod;
+        const area = buildAreaData(1, bPos, 1, dNeg, [1, 2, 3, 4], []);
+
+        const side1 = ans + bPos;
+        const side2 = ans + dNeg;
+        const side1Expr = fmtLinear(1, bPos);
+        const side2Expr = fmtLinear(1, dNeg);
+        const areaExpr = fmtQuadratic(1, 0, extraConst);
+
+        const storyText = extraConst === 0
+          ? `En rektangel med sidorna ${side1Expr} cm och ${side2Expr} cm har lika stor area som en kvadrat med sidan x cm. Hur långa är rektangelns sidor?`
+          : `En rektangel med sidorna ${side1Expr} cm och ${side2Expr} cm har arean ${areaExpr} cm². Hur långa är rektangelns sidor?`;
+
+        const eqStr = `(${side1Expr})(${side2Expr}) = ${areaExpr}`;
+
+        return {
+          phase: 4,
+          subtype,
+          taskCategory: 'geometry_sides',
+          storyText,
+          expression: eqStr,
+          stepStage: 0, // 0 = write eq, 1 = expand eq, 2 = solve x = ans, 3 = enter the two side lengths
+          area,
+          setupInput: '',
+          expandedLhsTarget: { x2: 1, x: mid, c: prod },
+          expandedRhsTarget: { x2: 1, x: 0, c: extraConst },
+          expandedPretty: `${fmtQuadratic(1, mid, prod)} = ${areaExpr}`,
+          expandedInput: '',
+          ans,
+          ansPretty: `x = ${fmtNum(ans)}`,
+          finalInput: '',
+          bPos,
+          dNeg,
+          extraConst,
+          side1Expr,
+          side2Expr,
+          areaExpr,
+          side1,
+          side2,
+          side1Input: '',
+          side2Input: '',
+          hint: `Rektangelns area är basen · höjden, alltså (${side1Expr})(${side2Expr}). Sätt detta lika med ${areaExpr} i Steg 1.`
+        };
+      }
+
+      // b) Leading factor before double brackets: e.g. 2(x + 1)(x + 2) or 3(2x - 1)(x + 4)
+      if (subtype === 'koefficient_framfor_binom') {
+        const k = randInt(2, 4);
+        const a = randInt(1, 2);
+        const c = 1;
+        const b = nonZeroRand(-4, 5);
+        let d = nonZeroRand(-4, 5);
+        while (c * b + d * a === 0) d = nonZeroRand(-4, 5);
+
+        const x2Coeff = a * c;
+        const mid = c * b + d * a;
+        const prod = b * d;
+
+        const area = buildAreaData(a, b, c, d, [], []);
+        const innerPretty = fmtQuadratic(x2Coeff, mid, prod);
+        const step1Pretty = `${k}(${innerPretty})`;
+        const finalTarget = {
+          x2: k * x2Coeff,
+          x: k * mid,
+          c: k * prod
+        };
+        const finalPretty = fmtQuadratic(finalTarget.x2, finalTarget.x, finalTarget.c);
+
+        return {
+          phase: 4,
+          subtype,
+          taskCategory: 'coeff_before_binom',
+          stepStage: 0, // 0 = enter k(x² + bx + c), 1 = distribute k and simplify
+          expression: `${k}(${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          binomOnlyExpr: `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          kFactor: k,
+          innerPoly: { x2: x2Coeff, x: mid, c: prod },
+          innerPretty,
+          step1Pretty,
+          finalTarget,
+          finalPretty,
+          area,
+          step1Input: '',
+          finalInput: '',
+          hint: `Utveckla först (${fmtLinear(a, b)})(${fmtLinear(c, d)}) inuti en parentes med ${k} framför: ${k}(${innerPretty}).`
+        };
+      }
+
+      // c) Single bracket minus double bracket: e.g. 5(x + 2) - (3x - 4)(x + 3)
+      if (subtype === 'enkel_minus_dubbel') {
+        const k = randInt(2, 6);
+        const m = nonZeroRand(-5, 5);
+        const a = randInt(2, 3);
+        const c = 1;
+        const b = nonZeroRand(-5, 5);
+        let d = nonZeroRand(-5, 5);
+        while (c * b + d * a === 0) d = nonZeroRand(-5, 5);
+
+        const x2Coeff = a * c;
+        const mid = c * b + d * a;
+        const prod = b * d;
+
+        const area = buildAreaData(a, b, c, d, [], []);
+        const firstPartPoly = { x2: 0, x: k, c: k * m };
+        const firstPartPretty = fmtLinear(k, k * m);
+        const innerPoly = { x2: x2Coeff, x: mid, c: prod };
+        const innerPretty = fmtQuadratic(x2Coeff, mid, prod);
+        const step1Pretty = `${firstPartPretty} ${MINUS} (${innerPretty})`;
+
+        const finalTarget = {
+          x2: -x2Coeff,
+          x: k - mid,
+          c: k * m - prod
+        };
+        const finalPretty = fmtQuadratic(finalTarget.x2, finalTarget.x, finalTarget.c);
+
+        return {
+          phase: 4,
+          subtype,
+          taskCategory: 'single_minus_double',
+          stepStage: 0,
+          expression: `${k}(${fmtLinear(1, m)}) ${MINUS} (${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          binomOnlyExpr: `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          firstPartPoly,
+          firstPartPretty,
+          innerPoly,
+          innerPretty,
+          step1Pretty,
+          distributedPoly: finalTarget,
+          finalTarget,
+          finalPretty,
+          area,
+          step1Input: '',
+          step2Input: '',
+          finalInput: '',
+          hint: `Multiplicera in ${k} i första parentesen (${firstPartPretty}) och utveckla dubbelparentesen inuti en parentes (${innerPretty}).`
+        };
+      }
+
+      // d) Double bracket minus single bracket: e.g. (2x - 3)(x - 2) - (6 - x)
+      if (subtype === 'dubbel_minus_enkel') {
+        const a = randInt(2, 3);
+        const c = 1;
+        const b = nonZeroRand(-4, 4);
+        let d = nonZeroRand(-4, 4);
+        while (c * b + d * a === 0) d = nonZeroRand(-4, 4);
+
+        const pConst = randInt(2, 8);
+        const qX = Math.random() < 0.65 ? -1 : 1;
+        const tailInsideStr = qX < 0 ? `${pConst} ${MINUS} x` : `${pConst} + x`;
+        const tailPoly = { x2: 0, x: qX, c: pConst };
+
+        const x2Coeff = a * c;
+        const mid = c * b + d * a;
+        const prod = b * d;
+        const area = buildAreaData(a, b, c, d, [], []);
+
+        const expandedFrontPoly = { x2: x2Coeff, x: mid, c: prod };
+        const expandedFrontPretty = fmtQuadratic(x2Coeff, mid, prod);
+        const step1Pretty = `${expandedFrontPretty} ${MINUS} (${tailInsideStr})`;
+
+        const finalTarget = {
+          x2: x2Coeff,
+          x: mid - qX,
+          c: prod - pConst
+        };
+        const finalPretty = fmtQuadratic(finalTarget.x2, finalTarget.x, finalTarget.c);
+
+        return {
+          phase: 4,
+          subtype,
+          taskCategory: 'double_minus_single',
+          stepStage: 0,
+          expression: `(${fmtLinear(a, b)})(${fmtLinear(c, d)}) ${MINUS} (${tailInsideStr})`,
+          binomOnlyExpr: `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          expandedFrontPoly,
+          expandedFrontPretty,
+          tailPoly,
+          tailInsideStr,
+          step1Pretty,
+          distributedPoly: finalTarget,
+          finalTarget,
+          finalPretty,
+          area,
+          step1Input: '',
+          step2Input: '',
+          finalInput: '',
+          hint: `Utveckla (${fmtLinear(a, b)})(${fmtLinear(c, d)}) först, och behåll −(${tailInsideStr}) med parentesen kvar i Steg 1.`
+        };
+      }
+
+      // e) Single term minus double bracket: e.g. x² - (x + 3)(x - 5) or 4x - (2x - 1)(x + 3)
+      if (subtype === 'minus_framfor_uttryck') {
+        const useX2Lead = Math.random() < 0.5;
+        const a = useX2Lead ? 1 : randInt(1, 2);
+        const c = 1;
+        const b = nonZeroRand(-5, 5);
+        let d = nonZeroRand(-5, 5);
+        while (c * b + d * a === 0) d = nonZeroRand(-5, 5);
+
+        const x2Coeff = a * c;
+        const mid = c * b + d * a;
+        const prod = b * d;
+        const area = buildAreaData(a, b, c, d, [], []);
+        const leadStr = useX2Lead ? 'x²' : `${randInt(2, 7)}x`;
+        const leadCoeffX2 = useX2Lead ? 1 : 0;
+        const leadCoeffX = useX2Lead ? 0 : Number(leadStr.slice(0, -1));
+
+        const innerPretty = fmtQuadratic(x2Coeff, mid, prod);
+        const step1Pretty = `${leadStr} ${MINUS} (${innerPretty})`;
+        const finalTarget = {
+          x2: leadCoeffX2 - x2Coeff,
+          x: leadCoeffX - mid,
+          c: -prod
+        };
+        const finalPretty = fmtQuadratic(finalTarget.x2, finalTarget.x, finalTarget.c);
+
+        return {
+          phase: 4,
+          subtype,
+          taskCategory: 'guided_minus',
+          stepStage: 0,
+          expression: `${leadStr} ${MINUS} (${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          binomOnlyExpr: `(${fmtLinear(a, b)})(${fmtLinear(c, d)})`,
+          leadStr,
+          innerPoly: { x2: x2Coeff, x: mid, c: prod },
+          innerPretty,
+          step1Pretty,
+          distributedPoly: finalTarget,
+          finalTarget,
+          finalPretty,
+          area,
+          step1Input: '',
+          step2Input: '',
+          finalInput: '',
+          hint: `Utveckla först (${fmtLinear(a, b)})(${fmtLinear(c, d)}) till (${innerPretty}) med minustecknet kvar framför.`
+        };
+      }
+
+      // f) Working Backwards: (x + a)(x + b) = x² + px + q -> Bestäm a
+      const missingA = nonZeroRand(-6, 6);
+      let b = nonZeroRand(-6, 6);
+      while (missingA + b === 0) b = nonZeroRand(-6, 6);
+
+      const pCoeff = missingA + b;
+      const qConst = missingA * b;
+      const rhsExpr = fmtQuadratic(1, pCoeff, qConst);
+      const area = buildAreaData(1, missingA, 1, b, [1, 3], [2, 4]);
+      area.top2 = 'a';
+      area.r2 = 'ax';
+      area.r4 = `a·${fmtFactor(b)}`;
+
+      return {
+        phase: 4,
+        subtype: 'okant_tal_baklanges',
+        taskCategory: 'missing_a',
+        promptTitle: 'Bestäm det okända talet a (skriv a = ...):',
+        expression: `(x + a)(${fmtLinear(1, b)}) = ${rhsExpr}`,
+        binomOnlyExpr: `(x + a)(${fmtLinear(1, b)})`,
+        area,
+        missingA,
+        ansPretty: `a = ${fmtNum(missingA)}`,
+        finalInput: '',
+        hint: `Summan a + (${fmtNum(b)}) ska bli ${fmtNum(pCoeff)}, och produkten a · (${fmtNum(b)}) ska bli ${fmtNum(qConst)}.`
+      };
+    }
+
+    // =========================================================================
+    // RENDERING: VISUAL PANEL (2x2 AREA MODEL & GEOMETRY SVG DIAGRAM)
+    // =========================================================================
+    function renderAreaModelSVG(area, mode = 'efter') {
+      const showCells = mode === 'efter';
+      const solved = area.solvedCells || [];
+      const highlights = area.highlightCells || [];
+      const hiddenIdx = area.hideCell || 0;
+
+      const cellText = (idx, rawVal) => {
+        if (hiddenIdx === idx) return '?';
+        if (!showCells && !solved.includes(idx)) return '?';
+        return rawVal;
+      };
+
+      const cellStyle = (idx) => {
+        const isSolved = solved.includes(idx);
+        const isHi = highlights.includes(idx);
+        if (isHi) return 'bg-purple-100 border-purple-500 text-purple-950 font-extrabold ring-2 ring-purple-400';
+        if (isSolved && hiddenIdx !== idx) return 'bg-emerald-100 border-emerald-500 text-emerald-950 font-extrabold';
+        return 'surface-sub bg-slate-50 border-slate-300 text-slate-400 font-bold';
+      };
+
+      return `
+        <div class="w-full select-none">
+          <div class="grid grid-cols-12 gap-1.5 text-center font-mono">
+            <!-- Top Header Row -->
+            <div class="col-span-3 flex items-center justify-center text-[15px] font-bold text-slate-400">·</div>
+            <div class="col-span-4 bg-blue-100 text-blue-950 border-2 border-blue-300 rounded-lg py-2 font-extrabold text-[20px]">
+              ${area.top1}
+            </div>
+            <div class="col-span-5 bg-blue-100 text-blue-950 border-2 border-blue-300 rounded-lg py-2 font-extrabold text-[20px]">
+              ${area.top2}
+            </div>
+
+            <!-- Row 1 -->
+            <div class="col-span-3 bg-amber-100 text-amber-950 border-2 border-amber-300 rounded-lg flex items-center justify-center font-extrabold text-[20px] py-4">
+              ${area.left1}
+            </div>
+            <div class="col-span-4 area-cell border-2 border-dashed rounded-lg flex flex-col items-center justify-center p-2 min-h-[76px] ${cellStyle(1)}">
+              <span class="text-[14px] font-sans uppercase opacity-75">Ruta 1</span>
+              <span class="text-[20px]">${cellText(1, area.r1)}</span>
+            </div>
+            <div class="col-span-5 area-cell border-2 border-dashed rounded-lg flex flex-col items-center justify-center p-2 min-h-[76px] ${cellStyle(2)}">
+              <span class="text-[14px] font-sans uppercase opacity-75">Ruta 2</span>
+              <span class="text-[20px]">${cellText(2, area.r2)}</span>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="col-span-3 bg-amber-100 text-amber-950 border-2 border-amber-300 rounded-lg flex items-center justify-center font-extrabold text-[20px] py-4">
+              ${area.left2}
+            </div>
+            <div class="col-span-4 area-cell border-2 border-dashed rounded-lg flex flex-col items-center justify-center p-2 min-h-[76px] ${cellStyle(3)}">
+              <span class="text-[14px] font-sans uppercase opacity-75">Ruta 3</span>
+              <span class="text-[20px]">${cellText(3, area.r3)}</span>
+            </div>
+            <div class="col-span-5 area-cell border-2 border-dashed rounded-lg flex flex-col items-center justify-center p-2 min-h-[76px] ${cellStyle(4)}">
+              <span class="text-[14px] font-sans uppercase opacity-75">Ruta 4</span>
+              <span class="text-[20px]">${cellText(4, area.r4)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGeometryDiagramSVG(p) {
+      const xSolved = p.stepStage >= 3 || p.solved;
+      const sidesSolved = p.solved === true;
+
+      const widthLabel = sidesSolved
+        ? `${p.side1Expr} = ${p.side1} cm`
+        : `${p.side1Expr} cm`;
+
+      const heightLabel = sidesSolved
+        ? `${p.side2Expr} = ${p.side2} cm`
+        : `${p.side2Expr} cm`;
+
+      const areaInsideLabel = p.extraConst === 0
+        ? `Area = x² cm²`
+        : `Area = ${p.areaExpr} cm²`;
+
+      if (p.extraConst === 0) {
+        // Side-by-side Rectangle + Comparison Square
+        return `
+          <div class="w-full flex flex-col items-center justify-center py-1 select-none">
+            <svg viewBox="0 0 380 230" class="w-full max-w-[370px] h-auto">
+              <!-- Rectangle -->
+              <rect x="20" y="45" width="185" height="115" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="3" />
+              <!-- Width dimension top -->
+              <text x="112" y="34" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="#1e3a8a">${widthLabel}</text>
+              <!-- Height dimension right of rect -->
+              <text x="112" y="182" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="#b45309">Höjd: ${heightLabel}</text>
+              <!-- Area text inside rectangle -->
+              <text x="112" y="98" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="14" fill="#1e40af">Rektangel</text>
+              <text x="112" y="118" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="#1e3a8a">${areaInsideLabel}</text>
+
+              <!-- Equals sign between shapes -->
+              <text x="223" y="108" text-anchor="middle" font-family="sans-serif" font-weight="extrabold" font-size="22" fill="#475569">=</text>
+
+              <!-- Comparison Square -->
+              <rect x="242" y="45" width="115" height="115" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="3" />
+              <text x="300" y="34" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="15" fill="#14532d">${xSolved ? `x = ${p.ans} cm` : 'x cm'}</text>
+              <text x="300" y="182" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="#14532d">Sida: ${xSolved ? `${p.ans} cm` : 'x cm'}</text>
+              <text x="300" y="98" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="14" fill="#166534">Kvadrat</text>
+              <text x="300" y="118" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" fill="#14532d">Area = x² cm²</text>
+            </svg>
+          </div>
+        `;
+      }
+
+      // Standard Rectangle Diagram with labeled width, height, and interior area
+      return `
+        <div class="w-full flex flex-col items-center justify-center py-1 select-none">
+          <svg viewBox="0 0 380 230" class="w-full max-w-[370px] h-auto">
+            <!-- Dimension line top (Width) -->
+            <line x1="40" y1="36" x2="270" y2="36" stroke="#2563eb" stroke-width="2" />
+            <line x1="40" y1="30" x2="40" y2="42" stroke="#2563eb" stroke-width="2" />
+            <line x1="270" y1="30" x2="270" y2="42" stroke="#2563eb" stroke-width="2" />
+            <text x="155" y="24" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="16" fill="#1d4ed8">${widthLabel}</text>
+
+            <!-- Main Rectangle -->
+            <rect x="40" y="48" width="230" height="135" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="3" />
+
+            <!-- Right-angle corner markers -->
+            <polyline points="40,62 54,62 54,48" fill="none" stroke="#2563eb" stroke-width="2" />
+            <polyline points="256,48 256,62 270,62" fill="none" stroke="#2563eb" stroke-width="2" />
+
+            <!-- Interior Area Label -->
+            <rect x="72" y="92" width="166" height="46" rx="8" fill="#ffffff" fill-opacity="0.88" stroke="#93c5fd" stroke-width="1.5" />
+            <text x="155" y="120" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="16" fill="#1e3a8a">${areaInsideLabel}</text>
+
+            <!-- Dimension line right (Height) -->
+            <line x1="284" y1="48" x2="284" y2="183" stroke="#d97706" stroke-width="2" />
+            <line x1="278" y1="48" x2="290" y2="48" stroke="#d97706" stroke-width="2" />
+            <line x1="278" y1="183" x2="290" y2="183" stroke="#d97706" stroke-width="2" />
+            <text x="296" y="120" text-anchor="start" font-family="monospace" font-weight="bold" font-size="15" fill="#b45309">${heightLabel}</text>
+
+            <!-- Bottom hint note -->
+            <text x="155" y="212" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="14" fill="#64748b">
+              ${xSolved ? `Löst värde: x = ${p.ans}` : 'Rektangelns area = basen · höjden'}
+            </text>
+          </svg>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDERING: INTRO TAB ("Modell")
+    // =========================================================================
+    function renderIntroTab() {
+      const { a, b, c, d, viewState } = state.intro;
+      const area = buildAreaData(a, b, c, d, viewState === 'efter' ? [1, 2, 3, 4] : [], []);
+      const mid = area.r2Val + area.r3Val;
+
+      const visualPanel = document.getElementById('visual-panel');
+      const workPanel = document.getElementById('work-panel');
+      visualPanel.classList.remove('hidden');
+      workPanel.classList.remove('md:col-span-12');
+      workPanel.classList.add('md:col-span-7');
+
+      visualPanel.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-[18px]">2×2 Area-modellen (Rutan)</span>
+            <div class="flex gap-1">
+              <button onclick="setIntroView('fore')" class="px-2.5 py-1 rounded text-[15px] font-bold border ${viewState === 'fore' ? 'bg-blue-600 text-white border-blue-600' : 'sym-btn bg-slate-100 border-slate-300'}">Före</button>
+              <button onclick="setIntroView('efter')" class="px-2.5 py-1 rounded text-[15px] font-bold border ${viewState === 'efter' ? 'bg-blue-600 text-white border-blue-600' : 'sym-btn bg-slate-100 border-slate-300'}">Efter</button>
+              <button onclick="replayIntroAnim()" class="sym-btn px-2.5 py-1 rounded text-[15px] font-bold border border-slate-300 bg-slate-100">↻ Spela upp</button>
+            </div>
+          </div>
+
+          <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-3 text-center font-mono text-[24px] font-extrabold text-blue-700">
+            (${fmtLinear(a, b)})(${fmtLinear(c, d)})
+          </div>
+
+          ${renderAreaModelSVG(area, viewState)}
+        </div>
+
+        <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 text-[16px]">
+          <span class="font-bold">💡 Utforska:</span> Ändra koefficienter och konstanter till höger för att se hur varje delarea bidrar till det förenklade uttrycket.
+        </div>
+      `;
+
+      workPanel.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h2 class="text-[22px] font-extrabold">Interaktiv Utforskare</h2>
+            <span class="text-[15px] font-semibold text-muted">Ograderat läge</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            ${renderStepperControl('a (första x)', 'a', a, 1, 4)}
+            ${renderStepperControl('b (första tal)', 'b', b, -6, 6)}
+            ${renderStepperControl('c (andra x)', 'c', c, 1, 4)}
+            ${renderStepperControl('d (andra tal)', 'd', d, -6, 6)}
+          </div>
+
+          <div class="border border-slate-300 rounded-xl overflow-hidden">
+            <div class="bg-slate-800 text-white px-3 py-1.5 font-bold text-[16px] flex justify-between">
+              <span>Värdetabell: Delprodukter</span>
+              <span>Utveckling &amp; Förenkling</span>
+            </div>
+            <table class="w-full text-left border-collapse text-[17px] font-mono">
+              <thead>
+                <tr class="surface-sub bg-slate-100 border-b border-slate-300 font-sans text-[15px]">
+                  <th class="py-1.5 px-3">Del</th>
+                  <th class="py-1.5 px-3">Multiplikation</th>
+                  <th class="py-1.5 px-3">Resultat</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="py-1.5 px-3 font-sans font-semibold">Ruta 1 (x²-term)</td>
+                  <td class="py-1.5 px-3">${fmtFactor(c, 'x')} · ${fmtFactor(a, 'x')}</td>
+                  <td class="py-1.5 px-3 font-bold text-emerald-700">${viewState === 'efter' ? area.r1 : '?'}</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-3 font-sans font-semibold">Ruta 2 (x-term)</td>
+                  <td class="py-1.5 px-3">${fmtFactor(c, 'x')} · ${fmtFactor(b)}</td>
+                  <td class="py-1.5 px-3 font-bold text-blue-700">${viewState === 'efter' ? area.r2 : '?'}</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-3 font-sans font-semibold">Ruta 3 (x-term)</td>
+                  <td class="py-1.5 px-3">${fmtFactor(d)} · ${fmtFactor(a, 'x')}</td>
+                  <td class="py-1.5 px-3 font-bold text-blue-700">${viewState === 'efter' ? area.r3 : '?'}</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-3 font-sans font-semibold">Ruta 4 (Konstant)</td>
+                  <td class="py-1.5 px-3">${fmtFactor(d)} · ${fmtFactor(b)}</td>
+                  <td class="py-1.5 px-3 font-bold text-amber-700">${viewState === 'efter' ? area.r4 : '?'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="surface-sub bg-emerald-50/70 border-2 border-emerald-400 rounded-xl p-3.5 text-center space-y-1">
+            <div class="text-[15px] font-bold uppercase tracking-wider text-emerald-800">Förenklat uttryck</div>
+            <div class="font-mono text-[24px] font-extrabold text-emerald-950">
+              ${viewState === 'efter' ? fmtQuadratic(area.r1Val, mid, area.r4Val) : 'Klicka på "Efter" för att visa'}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button onclick="switchTab(1)" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[18px] transition">
+            Starta Fas 1: Begrepp →
+          </button>
+        </div>
+      `;
+    }
+
+    function renderStepperControl(label, key, val, min, max) {
+      return `
+        <div class="surface-sub bg-slate-50 border border-slate-300 rounded-xl p-2 flex flex-col items-center">
+          <span class="text-[14px] font-bold text-muted mb-1">${label}</span>
+          <div class="flex items-center gap-2">
+            <button onclick="adjustIntro('${key}', -1, ${min}, ${max})" class="sym-btn w-8 h-8 rounded-lg border border-slate-300 bg-white font-extrabold text-[18px]">${MINUS}</button>
+            <span class="font-mono font-extrabold text-[20px] w-8 text-center">${fmtNum(val)}</span>
+            <button onclick="adjustIntro('${key}', 1, ${min}, ${max})" class="sym-btn w-8 h-8 rounded-lg border border-slate-300 bg-white font-extrabold text-[18px]">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function adjustIntro(key, delta, min, max) {
+      let next = state.intro[key] + delta;
+      if ((key === 'b' || key === 'd') && next === 0) next += delta;
+      if (next < min) next = min;
+      if (next > max) next = max;
+      state.intro[key] = next;
+      state.intro.viewState = 'efter';
+      renderIntroTab();
+    }
+
+    function setIntroView(mode) {
+      state.intro.viewState = mode;
+      renderIntroTab();
+    }
+
+    function replayIntroAnim() {
+      state.intro.viewState = 'fore';
+      renderIntroTab();
+      setTimeout(() => {
+        state.intro.viewState = 'efter';
+        renderIntroTab();
+      }, 450);
+    }
+
+    // =========================================================================
+    // RENDERING: ACTIVE PHASE (Phases 1–4)
+    // =========================================================================
+    function renderActivePhase() {
+      const p = state.problem;
+      const phase = state.currentTab;
+      const targetCount = PHASE_TARGETS[phase];
+      const completedCount = state.phaseProgress[phase];
+      const isSolved = p.solved === true;
+
+      const visualPanel = document.getElementById('visual-panel');
+      const workPanel = document.getElementById('work-panel');
+
+      if (state.visualVisible) {
+        visualPanel.classList.remove('hidden');
+        workPanel.classList.remove('md:col-span-12');
+        workPanel.classList.add('md:col-span-7');
+
+        if (phase === 4 && p.taskCategory === 'geometry_sides') {
+          // Geometry Visual Diagram in Left Column (no formula leaked!)
+          visualPanel.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-[18px]">Geometrisk modell</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 border border-blue-300 text-blue-900 text-[14px] font-bold">Figur</span>
+              </div>
+
+              ${renderGeometryDiagramSVG(p)}
+            </div>
+
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 text-[15px] text-muted">
+              <span class="font-bold text-slate-700">Fas ${phase}:</span> Uppgift ${Math.min(completedCount + 1, targetCount)} av ${targetCount}
+            </div>
+          `;
+        } else {
+          const boxExpr = (phase === 4 && p.binomOnlyExpr) ? p.binomOnlyExpr : p.expression;
+          const boxTitle = (phase === 4 && p.binomOnlyExpr) ? 'Area-modellen (Binomialdel)' : 'Area-modellen (Rutan)';
+          const extraFactorNote = (phase === 4 && p.taskCategory === 'coeff_before_binom')
+            ? `<div class="text-center text-[15px] font-bold text-purple-800 bg-purple-50 border border-purple-300 rounded-lg py-1">Multiplicera sedan hela resultatet med <span class="font-mono text-[17px]">${p.kFactor}</span></div>`
+            : '';
+
+          visualPanel.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-[18px]">${boxTitle}</span>
+                ${state.visualAutoPopped ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-900 text-[14px] font-bold">Hjälpmedel (Figur)</span>` : ''}
+              </div>
+
+              <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-2.5 text-center font-mono text-[22px] font-extrabold text-blue-700 break-words">
+                ${boxExpr}
+              </div>
+
+              ${renderAreaModelSVG(p.area, state.visualState)}
+              ${extraFactorNote}
+            </div>
+
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 text-[15px] text-muted">
+              <span class="font-bold text-slate-700">Fas ${phase}:</span> Uppgift ${Math.min(completedCount + 1, targetCount)} av ${targetCount}
+            </div>
+          `;
+        }
+      } else {
+        visualPanel.classList.add('hidden');
+        workPanel.classList.remove('md:col-span-7');
+        workPanel.classList.add('md:col-span-12');
+      }
+
+      let bodyHTML = '';
+
+      // Mode switcher for Phase 2 (Guidad vs Direkt)
+      const modeToggleHTML = phase === 2 ? `
+        <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-300">
+          <button onclick="setBinomMode('guidad')" class="px-2.5 py-1 rounded-md text-[14px] font-bold transition ${state.binomMode === 'guidad' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200'}">
+            Guidad
+          </button>
+          <button onclick="setBinomMode('direkt')" class="px-2.5 py-1 rounded-md text-[14px] font-bold transition ${state.binomMode === 'direkt' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200'}">
+            Direkt
+          </button>
+        </div>
+      ` : '';
+
+      const showHeaderExpr = !state.visualVisible && p.taskCategory !== 'geometry_sides';
+
+      const headerRow = `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2 gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-900 font-bold text-[15px]">Fas ${phase}</span>
+            <span class="text-[16px] font-semibold text-muted">Framsteg: ${completedCount} / ${targetCount}</span>
+          </div>
+          ${modeToggleHTML}
+          ${showHeaderExpr ? `<span class="font-mono text-[20px] font-extrabold text-blue-700">${p.expression}</span>` : ''}
+        </div>
+      `;
+
+      // Inline completion banner
+      let milestoneHTML = '';
+      if (state.milestoneShown) {
+        const hasNext = phase < 4;
+        milestoneHTML = `
+          <div class="bg-emerald-50 border-2 border-emerald-500 rounded-xl p-2.5 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div class="font-extrabold text-[17px] text-emerald-950">🎉 Fas ${phase} avklarad (${completedCount}/${targetCount})!</div>
+            <div class="flex gap-2 shrink-0">
+              ${hasNext ? `<button onclick="goToNextPhase()" class="px-3.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[15px]">Gå vidare →</button>` : ''}
+              <button onclick="continueTrainingHere()" class="px-3.5 py-1 rounded-lg bg-white border border-emerald-600 text-emerald-900 hover:bg-emerald-100 font-bold text-[15px]">Stanna &amp; träna</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // PHASE 1: BEGREPP
+      if (phase === 1) {
+        if (p.subtype === 'identify_mult' || p.subtype === 'cancel_x2_eq') {
+          bodyHTML = `
+            ${headerRow}
+            ${milestoneHTML}
+            <div class="space-y-3">
+              <div class="text-[20px] font-extrabold">${p.promptTitle}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${p.choices.map((ch, idx) => `
+                  <button onclick="submitPhase1Choice(${idx})"
+                          ${isSolved ? 'disabled' : ''}
+                          class="sym-btn p-3.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:border-purple-500 hover:bg-purple-50 text-left font-mono text-[19px] font-bold flex items-center gap-3 transition">
+                    <span class="w-7 h-7 rounded-md bg-slate-200 text-slate-800 font-sans text-[15px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <span>${ch}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHTML = `
+            ${headerRow}
+            ${milestoneHTML}
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[20px] font-extrabold">${p.promptTitle}</span>
+                ${!isSolved ? renderSymbolBar('p1-text-in') : ''}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="p1-text-in"
+                       data-state-key="inputVal"
+                       value="${p.inputVal}"
+                       ${isSolved ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 font-mono text-[22px] font-bold focus:outline-none focus:border-blue-600">
+                ${!isSolved ? `
+                  <button onclick="submitPhase1Text()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[18px]">
+                    Rätta svar
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // PHASE 2: BINOMIALER
+      if (phase === 2) {
+        if (state.binomMode === 'guidad') {
+          const cellsLocked = p.stepStage !== 0 || isSolved;
+          const finalLocked = p.stepStage !== 1 || isSolved;
+
+          bodyHTML = `
+            ${headerRow}
+            ${milestoneHTML}
+            <div class="space-y-3">
+              <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-[17px]">Steg 1: Fyll i de fyra rutorna</span>
+                  ${!cellsLocked ? renderSymbolBar('cell-in-0') : '<span class="text-emerald-600 font-bold text-[16px]">✓ Klart</span>'}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  ${[0, 1, 2, 3].map(idx => `
+                    <div class="flex flex-col">
+                      <label class="text-[14px] font-bold text-muted mb-0.5">Ruta ${idx + 1}</label>
+                      <input type="text"
+                             id="cell-in-${idx}"
+                             data-cell-idx="${idx}"
+                             value="${p.cellInputs[idx]}"
+                             ${cellsLocked ? 'disabled' : ''}
+                             onfocus="window.lastFocusedInput = this"
+                             class="math-input w-full px-2.5 py-1.5 rounded-lg border-2 border-slate-300 font-mono text-[19px] font-bold text-center focus:outline-none focus:border-blue-600">
+                    </div>
+                  `).join('')}
+                </div>
+                ${!cellsLocked ? `
+                  <div class="flex justify-end pt-1">
+                    <button onclick="submitPhase2Cells()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[16px]">
+                      Kontrollera rutor
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 ${p.stepStage === 0 ? 'opacity-60' : ''}">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-[17px]">Steg 2: Förenkla hela uttrycket</span>
+                  ${!finalLocked ? renderSymbolBar('p2-final-in') : ''}
+                </div>
+                <div class="flex gap-2">
+                  <input type="text"
+                         id="p2-final-in"
+                         data-state-key="finalInput"
+                         value="${p.finalInput}"
+                         ${finalLocked ? 'disabled' : ''}
+                         onfocus="window.lastFocusedInput = this"
+                         class="math-input flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 font-mono text-[20px] font-bold focus:outline-none focus:border-blue-600">
+                  ${!finalLocked ? `
+                    <button onclick="submitPhase2Final()" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[17px]">
+                      Rätta svar
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHTML = `
+            ${headerRow}
+            ${milestoneHTML}
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[20px] font-extrabold">Utveckla och förenkla uttrycket direkt</span>
+                ${!isSolved ? renderSymbolBar('p2-final-in') : ''}
+              </div>
+              <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-4 text-center font-mono text-[28px] font-extrabold">
+                ${p.expression}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="p2-final-in"
+                       data-state-key="finalInput"
+                       value="${p.finalInput}"
+                       ${isSolved ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 font-mono text-[22px] font-bold focus:outline-none focus:border-blue-600">
+                ${!isSolved ? `
+                  <button onclick="submitPhase2Final()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[18px]">
+                    Rätta svar
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // PHASE 3: EKVATIONER DÄR x² FÖRSVINNER
+      if (phase === 3) {
+        const step1Locked = p.stepStage !== 0 || isSolved;
+        const step2Locked = p.stepStage !== 1 || isSolved;
+
+        bodyHTML = `
+          ${headerRow}
+          ${milestoneHTML}
+          <div class="space-y-3">
+            <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-3 text-center font-mono text-[23px] font-extrabold">
+              ${p.expression}
+            </div>
+
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[17px]">Steg 1: Utveckla parenteserna (skriv hela ekvationen)</span>
+                ${!step1Locked ? renderSymbolBar('eq-exp-in') : '<span class="text-emerald-600 font-bold text-[16px]">✓ Klart</span>'}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="eq-exp-in"
+                       data-state-key="expandedInput"
+                       value="${p.expandedInput}"
+                       ${step1Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 font-mono text-[20px] font-bold focus:outline-none focus:border-blue-600">
+                ${!step1Locked ? `
+                  <button onclick="submitExpandedEq()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[16px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 ${p.stepStage === 0 ? 'opacity-60' : ''}">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[17px]">Steg 2: Lös ekvationen (skriv x = ...)</span>
+                ${!step2Locked ? renderSymbolBar('eq-sol-in') : ''}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="eq-sol-in"
+                       data-state-key="finalInput"
+                       value="${p.finalInput}"
+                       ${step2Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 font-mono text-[20px] font-bold focus:outline-none focus:border-blue-600">
+                ${!step2Locked ? `
+                  <button onclick="submitFinalEq()" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[17px]">
+                    Rätta svar
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // PHASE 4A: COEFFICIENT BEFORE TWO BINOMIALS: e.g. 2(x + 1)(x + 2)
+      if (phase === 4 && p.taskCategory === 'coeff_before_binom') {
+        const s1Locked = p.stepStage !== 0 || isSolved;
+        const s2Locked = p.stepStage !== 1 || isSolved;
+
+        bodyHTML = `
+          ${headerRow}
+          ${milestoneHTML}
+          <div class="space-y-3">
+            <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-3 text-center font-mono text-[25px] font-extrabold">
+              ${p.expression}
+            </div>
+
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[16px]">Steg 1: Utveckla de två parenteserna i en parentes: <span class="font-mono text-blue-700">${p.kFactor}(...)</span></span>
+                ${!s1Locked ? renderSymbolBar('cb-s1-in', true) : '<span class="text-emerald-600 font-bold text-[15px]">✓ Klart</span>'}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="cb-s1-in"
+                       data-state-key="step1Input"
+                       value="${p.step1Input}"
+                       ${s1Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 font-mono text-[20px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s1Locked ? `
+                  <button onclick="submitCoeffBinomStep1()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[16px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 ${p.stepStage < 1 ? 'opacity-55' : ''}">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[16px]">Steg 2: Multiplicera in ${p.kFactor} i parentesen och förenkla</span>
+                ${!s2Locked ? renderSymbolBar('cb-s2-in') : ''}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="cb-s2-in"
+                       data-state-key="finalInput"
+                       value="${p.finalInput}"
+                       ${s2Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-2 rounded-lg border-2 border-slate-300 font-mono text-[20px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s2Locked ? `
+                  <button onclick="submitCoeffBinomStep2()" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[17px]">
+                    Rätta svar
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // PHASE 4B: 3-STEP MINUS-PARENTHESIS VARIATIONS
+      if (phase === 4 && (p.taskCategory === 'guided_minus' || p.taskCategory === 'single_minus_double' || p.taskCategory === 'double_minus_single')) {
+        const s1Locked = p.stepStage !== 0 || isSolved;
+        const s2Locked = p.stepStage !== 1 || isSolved;
+        const s3Locked = p.stepStage !== 2 || isSolved;
+
+        let step1Prompt = `Steg 1: Utveckla binomialen i en parentes: <span class="font-mono text-blue-700">${p.leadStr} − (...)</span>`;
+        if (p.taskCategory === 'single_minus_double') {
+          step1Prompt = `Steg 1: Multiplicera in i första parentesen och utveckla den andra i en parentes: <span class="font-mono text-blue-700">... − (...)</span>`;
+        } else if (p.taskCategory === 'double_minus_single') {
+          step1Prompt = `Steg 1: Utveckla dubbelparentesen och behåll minusparentesen: <span class="font-mono text-blue-700">... − (${p.tailInsideStr})</span>`;
+        }
+
+        bodyHTML = `
+          ${headerRow}
+          ${milestoneHTML}
+          <div class="space-y-2">
+            <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-2 text-center font-mono text-[23px] font-extrabold">
+              ${p.expression}
+            </div>
+
+            <!-- Steg 1 -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[15px]">${step1Prompt}</span>
+                ${!s1Locked ? renderSymbolBar('gm-s1-in', true) : '<span class="text-emerald-600 font-bold text-[15px] shrink-0">✓ Klart</span>'}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="gm-s1-in"
+                       data-state-key="step1Input"
+                       value="${p.step1Input}"
+                       ${s1Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-1.5 rounded-lg border-2 border-slate-300 font-mono text-[19px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s1Locked ? `
+                  <button onclick="submitMinusVariationStep1()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[16px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Steg 2 -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1 ${p.stepStage < 1 ? 'opacity-55' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[15px]">Steg 2: Ta bort parentesen genom att byta tecken på varje term inuti</span>
+                ${!s2Locked ? renderSymbolBar('gm-s2-in') : (p.stepStage > 1 ? '<span class="text-emerald-600 font-bold text-[15px] shrink-0">✓ Klart</span>' : '')}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="gm-s2-in"
+                       data-state-key="step2Input"
+                       value="${p.step2Input}"
+                       ${s2Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-1.5 rounded-lg border-2 border-slate-300 font-mono text-[19px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s2Locked ? `
+                  <button onclick="submitMinusVariationStep2()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[16px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Steg 3 -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1 ${p.stepStage < 2 ? 'opacity-55' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[15px]">Steg 3: Förenkla uttrycket (slå ihop likadana termer)</span>
+                ${!s3Locked ? renderSymbolBar('gm-s3-in') : ''}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="gm-s3-in"
+                       data-state-key="finalInput"
+                       value="${p.finalInput}"
+                       ${s3Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-3 py-1.5 rounded-lg border-2 border-slate-300 font-mono text-[19px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s3Locked ? `
+                  <button onclick="submitMinusVariationStep3()" class="px-5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[16px]">
+                    Rätta svar
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // PHASE 4C: GEOMETRIC AREA SIDES QUESTION (4 steps: write eq -> expand -> solve x -> sides)
+      if (phase === 4 && p.taskCategory === 'geometry_sides') {
+        const s0Locked = p.stepStage !== 0 || isSolved;
+        const s1Locked = p.stepStage !== 1 || isSolved;
+        const s2Locked = p.stepStage !== 2 || isSolved;
+        const s3Locked = p.stepStage !== 3 || isSolved;
+
+        bodyHTML = `
+          ${headerRow}
+          ${milestoneHTML}
+          <div class="space-y-1.5">
+            <div class="surface-sub bg-blue-50/70 border border-blue-300 rounded-xl p-2 text-[15px] font-semibold text-slate-900 leading-snug">
+              ${p.storyText}
+            </div>
+
+            <!-- Steg 1: Ställ upp ekvationen -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-1.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[15px]">Steg 1: Ställ upp ekvationen (basen · höjden = arean)</span>
+                ${!s0Locked ? renderSymbolBar('geo-setup-in', true) : '<span class="text-emerald-600 font-bold text-[14px] shrink-0">✓ Klart</span>'}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="geo-setup-in"
+                       data-state-key="setupInput"
+                       value="${p.setupInput}"
+                       ${s0Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-2.5 py-1 rounded-lg border-2 border-slate-300 font-mono text-[18px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s0Locked ? `
+                  <button onclick="submitGeoStep0Setup()" class="px-3.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[15px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Steg 2: Utveckla parenteserna -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-1.5 space-y-1 ${p.stepStage < 1 ? 'opacity-55' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[15px]">Steg 2: Utveckla parenteserna (hela ekvationen)</span>
+                ${!s1Locked ? renderSymbolBar('eq-exp-in') : (p.stepStage > 1 ? '<span class="text-emerald-600 font-bold text-[14px] shrink-0">✓ Klart</span>' : '')}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="eq-exp-in"
+                       data-state-key="expandedInput"
+                       value="${p.expandedInput}"
+                       ${s1Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-2.5 py-1 rounded-lg border-2 border-slate-300 font-mono text-[18px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s1Locked ? `
+                  <button onclick="submitGeoStep1Expand()" class="px-3.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[15px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Steg 3: Lös ekvationen -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-1.5 space-y-1 ${p.stepStage < 2 ? 'opacity-55' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-[15px]">Steg 3: Lös ekvationen (skriv x = ...)</span>
+                ${!s2Locked ? renderSymbolBar('eq-sol-in') : (p.stepStage > 2 ? '<span class="text-emerald-600 font-bold text-[14px] shrink-0">✓ Klart</span>' : '')}
+              </div>
+              <div class="flex gap-2">
+                <input type="text"
+                       id="eq-sol-in"
+                       data-state-key="finalInput"
+                       value="${p.finalInput}"
+                       ${s2Locked ? 'disabled' : ''}
+                       onfocus="window.lastFocusedInput = this"
+                       class="math-input flex-1 px-2.5 py-1 rounded-lg border-2 border-slate-300 font-mono text-[18px] font-bold focus:outline-none focus:border-blue-600">
+                ${!s2Locked ? `
+                  <button onclick="submitGeoStep2X()" class="px-3.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[15px]">
+                    Kontrollera
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Steg 4: Sidlängderna -->
+            <div class="surface-sub bg-slate-50 border border-slate-200 rounded-xl p-1.5 space-y-1 ${p.stepStage < 3 ? 'opacity-55' : ''}">
+              <div class="font-bold text-[15px]">Steg 4: Hur långa är rektangelns två sidor (i cm)?</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono font-bold text-[15px] whitespace-nowrap">${p.side1Expr} =</span>
+                  <input type="number"
+                         id="geo-s1-in"
+                         value="${p.side1Input}"
+                         ${s3Locked ? 'disabled' : ''}
+                         oninput="state.problem.side1Input = this.value"
+                         class="math-input w-full px-2 py-1 rounded-lg border-2 border-slate-300 font-mono text-[18px] font-bold text-center focus:outline-none focus:border-blue-600">
+                  <span class="font-bold text-[15px]">cm</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono font-bold text-[15px] whitespace-nowrap">${p.side2Expr} =</span>
+                  <input type="number"
+                         id="geo-s2-in"
+                         value="${p.side2Input}"
+                         ${s3Locked ? 'disabled' : ''}
+                         oninput="state.problem.side2Input = this.value"
+                         class="math-input w-full px-2 py-1 rounded-lg border-2 border-slate-300 font-mono text-[18px] font-bold text-center focus:outline-none focus:border-blue-600">
+                  <span class="font-bold text-[15px]">cm</span>
+                </div>
+              </div>
+              ${!s3Locked ? `
+                <div class="flex justify-end pt-0.5">
+                  <button onclick="submitGeoStep3Sides()" class="px-4 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[15px]">
+                    Rätta svar
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // PHASE 4D: WORKING-BACKWARDS TASK
+      if (phase === 4 && p.taskCategory === 'missing_a') {
+        bodyHTML = `
+          ${headerRow}
+          ${milestoneHTML}
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[20px] font-extrabold">${p.promptTitle}</span>
+              ${!isSolved ? renderSymbolBar('p4-expr-in') : ''}
+            </div>
+            <div class="surface-sub bg-slate-50 border-2 border-slate-300 rounded-xl p-4 text-center font-mono text-[26px] font-extrabold">
+              ${p.expression}
+            </div>
+            <div class="flex gap-2">
+              <input type="text"
+                     id="p4-expr-in"
+                     data-state-key="finalInput"
+                     value="${p.finalInput}"
+                     ${isSolved ? 'disabled' : ''}
+                     onfocus="window.lastFocusedInput = this"
+                     class="math-input flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 font-mono text-[22px] font-bold focus:outline-none focus:border-blue-600">
+              ${!isSolved ? `
+                <button onclick="submitPhase4Single()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[18px]">
+                  Rätta svar
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // Feedback Banner & Next Button
+      let feedbackHTML = '';
+      if (state.feedback) {
+        const isErr = state.feedback.type === 'error';
+        feedbackHTML = `
+          <div class="p-2.5 rounded-xl border-2 text-[16px] font-semibold flex items-center justify-between gap-2 ${isErr ? 'bg-red-50 border-red-300 text-red-900' : 'bg-emerald-50 border-emerald-400 text-emerald-950'}">
+            <span>${state.feedback.text}</span>
+          </div>
+        `;
+      }
+
+      let bottomBarHTML = `
+        <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between gap-2">
+          <button onclick="showManualHint()" class="text-[16px] font-bold text-slate-600 hover:text-blue-600 transition">
+            ❓ Visa ledtråd
+          </button>
+          ${isSolved ? `
+            <button id="next-btn" onclick="loadNewProblem()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[18px] shadow transition">
+              Nästa uppgift →
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      workPanel.innerHTML = `
+        <div class="space-y-2.5">${bodyHTML}</div>
+        <div class="space-y-2 mt-2">
+          ${feedbackHTML}
+          ${bottomBarHTML}
+        </div>
+      `;
+
+      workPanel.querySelectorAll('input[type="text"]:not(:disabled)').forEach(inp => {
+        attachSmartSpacing(inp, (formattedVal) => {
+          if (inp.dataset.cellIdx !== undefined) {
+            state.problem.cellInputs[Number(inp.dataset.cellIdx)] = formattedVal;
+          } else if (inp.dataset.stateKey) {
+            state.problem[inp.dataset.stateKey] = formattedVal;
+          }
+        });
+      });
+
+      const firstEnabled = workPanel.querySelector('input:not(:disabled)');
+      if (firstEnabled && !isSolved) {
+        firstEnabled.focus();
+        window.lastFocusedInput = firstEnabled;
+      }
+    }
+
+    function renderSymbolBar(defaultInputId, includeParens = false) {
+      const symbols = includeParens
+        ? [
+            { label: '(', val: '(' },
+            { label: ')', val: ')' },
+            { label: '+', val: ' + ' },
+            { label: MINUS, val: ` ${MINUS} ` },
+            { label: '^', val: '^' },
+            { label: '=', val: ' = ' }
+          ]
+        : [
+            { label: '+', val: ' + ' },
+            { label: MINUS, val: ` ${MINUS} ` },
+            { label: '^', val: '^' },
+            { label: '=', val: ' = ' },
+            { label: '/', val: '/' }
+          ];
+      return `
+        <div class="flex gap-1 shrink-0">
+          ${symbols.map(s => `
+            <button type="button"
+                    onclick="insertAtCursor('${defaultInputId}', '${s.val}')"
+                    class="sym-btn w-7 h-7 rounded-md border border-slate-300 bg-white hover:bg-slate-100 font-mono font-bold text-[16px] flex items-center justify-center transition">
+              ${s.label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function insertAtCursor(defaultId, text) {
+      let target = window.lastFocusedInput;
+      if (!target || target.disabled || !document.body.contains(target)) {
+        target = document.getElementById(defaultId);
+      }
+      if (!target || target.disabled) return;
+
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      const before = target.value.slice(0, start);
+      const after = target.value.slice(end);
+      target.value = before + text + after;
+      const cursor = start + text.length;
+      target.setSelectionRange(cursor, cursor);
+      target.dispatchEvent(new Event('input'));
+      target.focus();
+    }
+
+    // Mode switch for merged Phase 2 (Guidad / Direkt)
+    function setBinomMode(mode) {
+      if (state.binomMode === mode) return;
+      state.binomMode = mode;
+      state.binomModeManual = true;
+      if (state.currentTab === 2 && state.problem && !state.problem.solved) {
+        const p = state.problem;
+        p.stepStage = (mode === 'guidad') ? 0 : 1;
+        state.visualVisible = true;
+        state.visualState = 'fore';
+        state.visualAutoPopped = false;
+        state.feedback = null;
+        renderActivePhase();
+      }
+    }
+
+    // =========================================================================
+    // SUBMISSION & LAYERED DIAGNOSTIC CHECKERS
+    // =========================================================================
+    function handleMistake(msg, shakeId = null) {
+      state.consecutiveErrors++;
+      state.feedback = { type: 'error', text: msg };
+
+      if (!state.visualVisible) {
+        state.visualVisible = true;
+        state.visualAutoPopped = true;
+      }
+
+      const refBtn = document.getElementById('ref-toggle-btn');
+      if (refBtn) {
+        refBtn.classList.remove('pulse-amber');
+        void refBtn.offsetWidth;
+        refBtn.classList.add('pulse-amber');
+      }
+
+      renderActivePhase();
+
+      if (shakeId) {
+        const el = document.getElementById(shakeId);
+        if (el) {
+          el.classList.remove('shake');
+          void el.offsetWidth;
+          el.classList.add('shake');
+        }
+      }
+
+      if (state.consecutiveErrors > 3) {
+        triggerScreenLock();
+      }
+    }
+
+    function handleSuccess(msg) {
+      state.consecutiveErrors = 0;
+      state.problem.solved = true;
+      state.visualState = 'efter';
+      if (state.problem.area) {
+        state.problem.area.solvedCells = [1, 2, 3, 4];
+      }
+      state.feedback = { type: 'success', text: msg };
+
+      const phase = state.currentTab;
+      state.phaseProgress[phase]++;
+      updatePhaseBadges();
+
+      if (state.phaseProgress[phase] === PHASE_TARGETS[phase]) {
+        state.milestoneShown = true;
+        showMilestoneModal(phase);
+      }
+
+      renderActivePhase();
+    }
+
+    function showMilestoneModal(phase) {
+      const modal = document.getElementById('milestone-modal');
+      const titleEl = document.getElementById('milestone-modal-title');
+      const descEl = document.getElementById('milestone-modal-desc');
+      const nextBtn = document.getElementById('milestone-next-btn');
+
+      titleEl.textContent = `🎉 Fas ${phase} avklarad (${state.phaseProgress[phase]}/${PHASE_TARGETS[phase]})!`;
+      if (phase < 4) {
+        descEl.textContent = `Bra jobbat! Du har klarat minimikravet för Fas ${phase}. Vill du gå vidare till Fas ${phase + 1} eller stanna och träna mer här?`;
+        nextBtn.classList.remove('hidden');
+      } else {
+        descEl.textContent = `Fantastiskt! Du har klarat alla faser. Vill du stanna och träna på fler utmaningar?`;
+        nextBtn.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeMilestoneModal() {
+      document.getElementById('milestone-modal').classList.add('hidden');
+    }
+
+    // Phase 1 Multiple Choice
+    function submitPhase1Choice(idx) {
+      const p = state.problem;
+      if (p.solved) return;
+      const chosen = p.choices[idx];
+      if (chosen === p.correctChoice) {
+        handleSuccess(`Rätt! ${chosen}`);
+      } else {
+        handleMistake(`Inte riktigt. ${p.hint}`);
+      }
+    }
+
+    // Phase 1 Text Input
+    function submitPhase1Text() {
+      const p = state.problem;
+      if (p.solved) return;
+      const raw = p.inputVal;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv in ditt svar i rutan.', 'p1-text-in');
+        return;
+      }
+      validateExpressionInput(raw, p.targetPoly, p.prettyAnswer, 'p1-text-in');
+    }
+
+    // Phase 2 (Guidad Step 1): 4 Area Cells
+    function submitPhase2Cells() {
+      const p = state.problem;
+      for (let i = 0; i < 4; i++) {
+        const raw = p.cellInputs[i].trim();
+        if (!raw) {
+          handleMistake(`Fyll i Ruta ${i + 1} innan du går vidare.`, `cell-in-${i}`);
+          return;
+        }
+        const parsed = parsePoly(raw);
+        if (!parsed || parsed.error === 'IMPLICIT_XX') {
+          handleMistake(`Skriv x² (använd ^2) istället för xx i Ruta ${i + 1}.`, `cell-in-${i}`);
+          return;
+        }
+        if (parsed.error === 'EXPLICIT_ONE') {
+          handleMistake(`Skriv x istället för 1x i Ruta ${i + 1}.`, `cell-in-${i}`);
+          return;
+        }
+        if (!polyEquals(parsed, p.cellTargets[i])) {
+          const negated = { x2: -p.cellTargets[i].x2, x: -p.cellTargets[i].x, c: -p.cellTargets[i].c };
+          if (polyEquals(parsed, negated)) {
+            handleMistake(`Fel tecken i Ruta ${i + 1}! ${SIGN_RULE_REMINDER}`, `cell-in-${i}`);
+          } else {
+            handleMistake(`Kontrollera multiplikationen i Ruta ${i + 1}.`, `cell-in-${i}`);
+          }
+          return;
+        }
+      }
+
+      state.consecutiveErrors = 0;
+      p.stepStage = 1;
+      p.area.solvedCells = [1, 2, 3, 4];
+      state.visualState = 'efter';
+      state.feedback = { type: 'success', text: 'Alla fyra rutor är rätt! Förenkla nu uttrycket i Steg 2.' };
+      renderActivePhase();
+    }
+
+    function submitPhase2Final() {
+      const p = state.problem;
+      validateExpressionInput(p.finalInput, p.finalTarget, p.finalPretty, 'p2-final-in');
+    }
+
+    // Phase 4A: Coefficient before two binomials (e.g., 2(x + 1)(x + 2))
+    function submitCoeffBinomStep1() {
+      const p = state.problem;
+      const raw = p.step1Input;
+      if (!raw || !raw.trim()) {
+        handleMistake(`Skriv uttrycket med parentes runt de utvecklade binomialerna, t.ex. ${p.kFactor}(x² ...)`, 'cb-s1-in');
+        return;
+      }
+
+      const norm = normalizeRaw(raw);
+      const expectedPrefix = `${p.kFactor}(`;
+      if (!norm.startsWith(expectedPrefix) || !norm.endsWith(')')) {
+        handleMistake(`Behåll faktorn ${p.kFactor} framför parentesen: skriv på formen ${p.kFactor}( ... )`, 'cb-s1-in');
+        return;
+      }
+
+      const insideStr = norm.slice(expectedPrefix.length, -1);
+      const parsedInside = parsePoly(insideStr);
+      if (!parsedInside || parsedInside.error) {
+        handleMistake('Kontrollera uttrycket inuti parentesen.', 'cb-s1-in');
+        return;
+      }
+
+      if (!polyEquals(parsedInside, p.innerPoly)) {
+        handleMistake(`Kontrollera utvecklingen av de två parenteserna inuti parentesen. ${SIGN_RULE_REMINDER}`, 'cb-s1-in');
+        return;
+      }
+
+      const expectedTerms = (p.innerPoly.x2 !== 0 ? 1 : 0) + (p.innerPoly.x !== 0 ? 1 : 0) + (p.innerPoly.c !== 0 ? 1 : 0);
+      if (parsedInside.termCount > expectedTerms) {
+        handleMistake('Förenkla x-termerna inuti parentesen innan du går vidare till Steg 2.', 'cb-s1-in');
+        return;
+      }
+
+      state.consecutiveErrors = 0;
+      p.stepStage = 1;
+      state.visualState = 'efter';
+      p.area.solvedCells = [1, 2, 3, 4];
+      state.feedback = {
+        type: 'success',
+        text: `Rätt! Nu har du ${p.step1Pretty}. Multiplicera nu in ${p.kFactor} i parentesen i Steg 2.`
+      };
+      renderActivePhase();
+    }
+
+    function submitCoeffBinomStep2() {
+      const p = state.problem;
+      validateExpressionInput(p.finalInput, p.finalTarget, p.finalPretty, 'cb-s2-in');
+    }
+
+    // Phase 4B: 3-Step Minus-Parenthesis Variations Step 1
+    function submitMinusVariationStep1() {
+      const p = state.problem;
+      const raw = p.step1Input;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv uttrycket med parentesen kvar efter minustecknet i Steg 1.', 'gm-s1-in');
+        return;
+      }
+
+      const norm = normalizeRaw(raw);
+      const splitIdx = norm.indexOf('-(');
+      if (splitIdx === -1 || !norm.endsWith(')')) {
+        handleMistake('Behåll parentesen efter minustecknet i Steg 1, på formen ... − ( ... )', 'gm-s1-in');
+        return;
+      }
+
+      const frontStr = norm.slice(0, splitIdx);
+      const insideStr = norm.slice(splitIdx + 2, -1);
+
+      const parsedFront = parsePoly(frontStr);
+      const parsedInside = parsePoly(insideStr);
+
+      if (!parsedFront || parsedFront.error || !parsedInside || parsedInside.error) {
+        handleMistake('Kontrollera skrivsättet före och inuti parentesen.', 'gm-s1-in');
+        return;
+      }
+
+      let expectedFront = null;
+      let expectedInside = null;
+
+      if (p.taskCategory === 'guided_minus') {
+        expectedFront = parsePoly(p.leadStr);
+        expectedInside = p.innerPoly;
+      } else if (p.taskCategory === 'single_minus_double') {
+        expectedFront = p.firstPartPoly;
+        expectedInside = p.innerPoly;
+      } else if (p.taskCategory === 'double_minus_single') {
+        expectedFront = p.expandedFrontPoly;
+        expectedInside = p.tailPoly;
+      }
+
+      if (!polyEquals(parsedFront, expectedFront)) {
+        handleMistake(`Kontrollera uttrycket före minustecknet. ${SIGN_RULE_REMINDER}`, 'gm-s1-in');
+        return;
+      }
+
+      if (!polyEquals(parsedInside, expectedInside)) {
+        handleMistake(`Kontrollera uttrycket inuti parentesen efter minustecknet. ${SIGN_RULE_REMINDER}`, 'gm-s1-in');
+        return;
+      }
+
+      const expectedInsideTerms = (expectedInside.x2 !== 0 ? 1 : 0) + (expectedInside.x !== 0 ? 1 : 0) + (expectedInside.c !== 0 ? 1 : 0);
+      if (parsedInside.termCount > Math.max(1, expectedInsideTerms)) {
+        handleMistake('Förenkla termerna inuti parentesen innan du går vidare till Steg 2.', 'gm-s1-in');
+        return;
+      }
+
+      state.consecutiveErrors = 0;
+      p.stepStage = 1;
+      state.visualState = 'efter';
+      p.area.solvedCells = [1, 2, 3, 4];
+      state.feedback = {
+        type: 'success',
+        text: `Rätt! Nu har du ${p.step1Pretty}. Ta bort parentesen i Steg 2 genom att byta tecken på varje term inuti.`
+      };
+      renderActivePhase();
+    }
+
+    // Phase 4B: Step 2 (remove parentheses & flip signs)
+    function submitMinusVariationStep2() {
+      const p = state.problem;
+      const raw = p.step2Input;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv uttrycket utan parenteser efter att du har bytt tecken på termerna.', 'gm-s2-in');
+        return;
+      }
+      if (raw.includes('(') || raw.includes(')')) {
+        handleMistake('Ta bort parenteserna i Steg 2 genom att byta tecken på varje term inuti.', 'gm-s2-in');
+        return;
+      }
+
+      const parsed = parsePoly(raw);
+      if (!parsed || parsed.error) {
+        handleMistake('Kontrollera skrivsättet.', 'gm-s2-in');
+        return;
+      }
+
+      if (polyEquals(parsed, p.distributedPoly)) {
+        state.consecutiveErrors = 0;
+        p.stepStage = 2;
+        state.feedback = {
+          type: 'success',
+          text: 'Snyggt! Du bytte tecken på alla termer. Slå nu ihop likadana termer i Steg 3.'
+        };
+        renderActivePhase();
+      } else {
+        handleMistake('Kontrollera tecknen! Minustecknet framför parentesen gör att varje term inuti parentesen blir motsatt (+ blir − och − blir +).', 'gm-s2-in');
+      }
+    }
+
+    // Phase 4B: Step 3 (final simplification)
+    function submitMinusVariationStep3() {
+      const p = state.problem;
+      validateExpressionInput(p.finalInput, p.finalTarget, p.finalPretty, 'gm-s3-in');
+    }
+
+    // Phase 4C: Geometry Step 0 (Student writes the equation themselves!)
+    function submitGeoStep0Setup() {
+      const p = state.problem;
+      const raw = p.setupInput;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv upp ekvationen med parenteser för rektangelns sidor, t.ex. (x + ...)(x − ...) = ...', 'geo-setup-in');
+        return;
+      }
+
+      const parsed = parseBinomialSetupEquation(raw);
+      if (!parsed || parsed.error === 'NO_EQUALS') {
+        handleMistake('Skriv en fullständig ekvation med likhetstecken (=), t.ex. (x + 7)(x − 1) = x² + 23.', 'geo-setup-in');
+        return;
+      }
+
+      const f1Expected = { x: 1, c: p.bPos };
+      const f2Expected = { x: 1, c: p.dNeg };
+      const areaExpected = p.expandedRhsTarget;
+
+      function matchesProductSide(side) {
+        if (!side.isProduct) return false;
+        const [fa, fb] = side.factors;
+        const direct = (fa.x === f1Expected.x && fa.c === f1Expected.c && fb.x === f2Expected.x && fb.c === f2Expected.c);
+        const swapped = (fa.x === f2Expected.x && fa.c === f2Expected.c && fb.x === f1Expected.x && fb.c === f1Expected.c);
+        return direct || swapped;
+      }
+
+      const validNormal = matchesProductSide(parsed.lhs) && !parsed.rhs.isProduct && polyEquals(parsed.rhs.poly, areaExpected);
+      const validSwapped = matchesProductSide(parsed.rhs) && !parsed.lhs.isProduct && polyEquals(parsed.lhs.poly, areaExpected);
+
+      if (validNormal || validSwapped) {
+        state.consecutiveErrors = 0;
+        p.stepStage = 1;
+        state.feedback = {
+          type: 'success',
+          text: `Rätt ekvation uppställd: ${p.expression}! Utveckla nu parenteserna i Steg 2.`
+        };
+        renderActivePhase();
+      } else {
+        handleMistake(`Kontrollera ekvationen: rektangelns area är (${p.side1Expr})(${p.side2Expr}) och ska vara lika med ${p.areaExpr}.`, 'geo-setup-in');
+      }
+    }
+
+    // Phase 4C: Geometry Step 1 (Expand the equation)
+    function submitGeoStep1Expand() {
+      const p = state.problem;
+      const raw = p.expandedInput;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv in den utvecklade ekvationen med likhetstecken (=).', 'eq-exp-in');
+        return;
+      }
+      const parsed = parseEquation(raw);
+      if (!parsed || parsed.error === 'NO_EQUALS') {
+        handleMistake('Skriv hela ekvationen med både vänsterled och högerled (VL = HL).', 'eq-exp-in');
+        return;
+      }
+      if (parsed.error === 'IMPLICIT_XX') {
+        handleMistake('Skriv x² (använd ^2) istället för xx.', 'eq-exp-in');
+        return;
+      }
+      if (parsed.error === 'EXPLICIT_ONE') {
+        handleMistake('Skriv x istället för 1x.', 'eq-exp-in');
+        return;
+      }
+
+      const directMatch = polyEquals(parsed.lhs, p.expandedLhsTarget) && polyEquals(parsed.rhs, p.expandedRhsTarget);
+      const swappedMatch = polyEquals(parsed.lhs, p.expandedRhsTarget) && polyEquals(parsed.rhs, p.expandedLhsTarget);
+
+      if (directMatch || swappedMatch) {
+        state.consecutiveErrors = 0;
+        p.stepStage = 2;
+        state.feedback = { type: 'success', text: `Rätt utvecklat: ${p.expandedPretty}. Lös nu ut x i Steg 3.` };
+        renderActivePhase();
+      } else if (!polyEquals(parsed.lhs, p.expandedLhsTarget)) {
+        handleMistake(`Kontrollera utvecklingen i vänsterledet (VL). ${SIGN_RULE_REMINDER}`, 'eq-exp-in');
+      } else {
+        handleMistake(`Kontrollera utvecklingen i högerledet (HL). ${SIGN_RULE_REMINDER}`, 'eq-exp-in');
+      }
+    }
+
+    // Phase 4C: Geometry Step 2 (Solve x = ans)
+    function submitGeoStep2X() {
+      const p = state.problem;
+      const raw = p.finalInput;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv ditt svar i formatet x = ...', 'eq-sol-in');
+        return;
+      }
+      const parsed = parseNamedAssignment(raw, 'x');
+      if (!parsed || parsed.error === 'FORMAT') {
+        handleMistake('Ange svaret med fullständig notation, t.ex. x = 5.', 'eq-sol-in');
+        return;
+      }
+
+      if (Math.abs(parsed.value - p.ans) < 1e-6) {
+        state.consecutiveErrors = 0;
+        p.stepStage = 3;
+        state.feedback = {
+          type: 'success',
+          text: `Rätt! ${p.ansPretty}. Beräkna nu längden på rektangelns två sidor i Steg 4.`
+        };
+        renderActivePhase();
+      } else {
+        handleMistake('Inte riktigt. Förenkla ekvationen från Steg 2 genom att ta bort x²-termerna först.', 'eq-sol-in');
+      }
+    }
+
+    // Phase 4C: Geometry Step 3 (Enter the two side lengths)
+    function submitGeoStep3Sides() {
+      const p = state.problem;
+      const s1 = Number(p.side1Input);
+      const s2 = Number(p.side2Input);
+      if (p.side1Input === '' || p.side2Input === '' || Number.isNaN(s1) || Number.isNaN(s2)) {
+        handleMistake('Fyll i båda sidlängderna i cm.', 'geo-s1-in');
+        return;
+      }
+
+      if (s1 === p.side1 && s2 === p.side2) {
+        handleSuccess(`Rätt! Rektangelns sidor är ${p.side1} cm och ${p.side2} cm.`);
+      } else if (s1 !== p.side1) {
+        handleMistake(`Kontrollera första sidan: sätt in x = ${p.ans} i ${p.side1Expr}.`, 'geo-s1-in');
+      } else {
+        handleMistake(`Kontrollera andra sidan: sätt in x = ${p.ans} i ${p.side2Expr}.`, 'geo-s2-in');
+      }
+    }
+
+    function submitPhase4Single() {
+      const p = state.problem;
+      if (p.taskCategory === 'missing_a') {
+        const raw = p.finalInput;
+        if (!raw || !raw.trim()) {
+          handleMistake('Skriv ditt svar i formatet a = ...', 'p4-expr-in');
+          return;
+        }
+        const parsed = parseNamedAssignment(raw, 'a');
+        if (!parsed || parsed.error === 'FORMAT') {
+          handleMistake('Ange svaret med fullständig notation, t.ex. a = 4.', 'p4-expr-in');
+          return;
+        }
+        if (Math.abs(parsed.value - p.missingA) < 1e-6) {
+          handleSuccess(`Rätt! ${p.ansPretty}`);
+        } else if (Math.abs(parsed.value + p.missingA) < 1e-6) {
+          handleMistake(`Nästan! Talet a har fel tecken (+ eller −). ${SIGN_RULE_REMINDER}`, 'p4-expr-in');
+        } else {
+          handleMistake(`Inte riktigt. ${p.hint}`, 'p4-expr-in');
+        }
+        return;
+      }
+
+      validateExpressionInput(p.finalInput, p.finalTarget, p.finalPretty, 'p4-expr-in');
+    }
+
+    function validateExpressionInput(raw, targetPoly, prettyTarget, inputId) {
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv in ditt svar i rutan.', inputId);
+        return;
+      }
+      const parsed = parsePoly(raw);
+      if (!parsed) {
+        handleMistake('Kontrollera skrivsättet. Använd termer som x², x och siffror.', inputId);
+        return;
+      }
+      if (parsed.error === 'IMPLICIT_XX') {
+        handleMistake('Skriv x² (använd ^2) istället för xx.', inputId);
+        return;
+      }
+      if (parsed.error === 'EXPLICIT_ONE') {
+        handleMistake('Skriv x istället för 1x.', inputId);
+        return;
+      }
+      if (polyEquals(parsed, targetPoly)) {
+        const expectedTerms = (targetPoly.x2 !== 0 ? 1 : 0) + (targetPoly.x !== 0 ? 1 : 0) + (targetPoly.c !== 0 ? 1 : 0);
+        if (parsed.termCount > Math.max(1, expectedTerms)) {
+          handleMistake('Glöm inte att slå ihop likadana termer så uttrycket blir så kort som möjligt.', inputId);
+          return;
+        }
+        handleSuccess(`Rätt svar: ${prettyTarget}`);
+        return;
+      }
+
+      if (parsed.x2 !== targetPoly.x2) {
+        handleMistake('Kontrollera x²-termen – se till att tecknet och koefficienten stämmer.', inputId);
+      } else if (parsed.c !== targetPoly.c && Math.abs(parsed.c) === Math.abs(targetPoly.c)) {
+        handleMistake(`Konstanttermen har fel tecken (+ eller −). ${SIGN_RULE_REMINDER}`, inputId);
+      } else if (parsed.c !== targetPoly.c) {
+        handleMistake('Kontrollera konstanttermen (de två siffertermerna multiplicerade).', inputId);
+      } else {
+        handleMistake('x²-termen och konstanttermen stämmer, men kontrollera summan av x-termerna.', inputId);
+      }
+    }
+
+    function submitExpandedEq() {
+      const p = state.problem;
+      const raw = p.expandedInput;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv in den utvecklade ekvationen med likhetstecken (=).', 'eq-exp-in');
+        return;
+      }
+      const parsed = parseEquation(raw);
+      if (!parsed || parsed.error === 'NO_EQUALS') {
+        handleMistake('Skriv hela ekvationen med både vänsterled och högerled (VL = HL).', 'eq-exp-in');
+        return;
+      }
+      if (parsed.error === 'IMPLICIT_XX') {
+        handleMistake('Skriv x² (använd ^2) istället för xx.', 'eq-exp-in');
+        return;
+      }
+      if (parsed.error === 'EXPLICIT_ONE') {
+        handleMistake('Skriv x istället för 1x.', 'eq-exp-in');
+        return;
+      }
+
+      const directMatch = polyEquals(parsed.lhs, p.expandedLhsTarget) && polyEquals(parsed.rhs, p.expandedRhsTarget);
+      const swappedMatch = polyEquals(parsed.lhs, p.expandedRhsTarget) && polyEquals(parsed.rhs, p.expandedLhsTarget);
+
+      if (directMatch || swappedMatch) {
+        state.consecutiveErrors = 0;
+        p.stepStage = 1;
+        state.visualState = 'efter';
+        state.feedback = { type: 'success', text: `Rätt utvecklat: ${p.expandedPretty}. Lös nu ut x i Steg 2.` };
+        renderActivePhase();
+      } else if (!polyEquals(parsed.lhs, p.expandedLhsTarget)) {
+        handleMistake(`Kontrollera utvecklingen i vänsterledet (VL). ${SIGN_RULE_REMINDER}`, 'eq-exp-in');
+      } else {
+        handleMistake(`Kontrollera utvecklingen i högerledet (HL). ${SIGN_RULE_REMINDER}`, 'eq-exp-in');
+      }
+    }
+
+    function submitFinalEq() {
+      const p = state.problem;
+      const raw = p.finalInput;
+      if (!raw || !raw.trim()) {
+        handleMistake('Skriv ditt svar i formatet x = ...', 'eq-sol-in');
+        return;
+      }
+      const parsed = parseNamedAssignment(raw, 'x');
+      if (!parsed || parsed.error === 'FORMAT') {
+        handleMistake('Ange svaret med fullständig notation, t.ex. x = 3.', 'eq-sol-in');
+        return;
+      }
+
+      if (Math.abs(parsed.value - p.ans) < 1e-6) {
+        handleSuccess(`Rätt! ${p.ansPretty}`);
+      } else if (Math.abs(parsed.value + p.ans) < 1e-6) {
+        handleMistake('Nästan! Värdet har fel tecken (+ eller −).', 'eq-sol-in');
+      } else {
+        handleMistake('Inte riktigt. Förenkla ekvationen från Steg 1 genom att ta bort x²-termerna först.', 'eq-sol-in');
+      }
+    }
+
+    function showManualHint() {
+      if (!state.problem) return;
+      if (!state.visualVisible) {
+        state.visualVisible = true;
+        state.visualAutoPopped = true;
+      }
+      state.feedback = { type: 'error', text: `💡 Ledtråd: ${state.problem.hint}` };
+      renderActivePhase();
+    }
+
+    // =========================================================================
+    // NAVIGATION, MASTERY & CLASSROOM CONTROLS
+    // =========================================================================
+    function isPhaseUnlocked(phase) {
+      if (state.teacherMode || phase === 1) return true;
+      return state.phaseProgress[phase - 1] >= PHASE_TARGETS[phase - 1];
+    }
+
+    function updatePhaseBadges() {
+      for (let p = 1; p <= 4; p++) {
+        const tab = document.getElementById(`tab-${p}`);
+        const badge = document.getElementById(`badge-${p}`);
+        const unlocked = isPhaseUnlocked(p);
+        const count = state.phaseProgress[p];
+        const target = PHASE_TARGETS[p];
+
+        tab.disabled = !unlocked;
+        if (count >= target) {
+          badge.textContent = `✓ ${count}/${target}`;
+          badge.className = 'text-[14px] font-bold text-emerald-600';
+        } else if (unlocked) {
+          badge.textContent = `${count}/${target}`;
+          badge.className = 'text-[14px] font-bold';
+        } else {
+          badge.textContent = '🔒';
+          badge.className = 'text-[14px] font-bold';
+        }
+      }
+
+      for (let t = 0; t <= 4; t++) {
+        const tab = document.getElementById(`tab-${t}`);
+        if (state.currentTab === t) {
+          tab.classList.add('active', 'bg-blue-600', 'text-white', 'border-blue-600');
+          tab.classList.remove('bg-slate-50', 'bg-slate-100', 'text-slate-400');
+        } else {
+          tab.classList.remove('active', 'bg-blue-600', 'text-white', 'border-blue-600');
+        }
+      }
+    }
+
+    function switchTab(tabIdx) {
+      if (tabIdx > 0 && !isPhaseUnlocked(tabIdx)) return;
+      closeMilestoneModal();
+      state.currentTab = tabIdx;
+      state.milestoneShown = false;
+      if (tabIdx === 2 && !state.binomModeManual) {
+        state.binomMode = state.phaseProgress[2] >= 3 ? 'direkt' : 'guidad';
+      }
+      updatePhaseBadges();
+
+      if (tabIdx === 0) {
+        renderIntroTab();
+      } else {
+        loadNewProblem();
+      }
+    }
+
+    function loadNewProblem() {
+      const phase = state.currentTab;
+      if (phase === 0) return;
+
+      closeMilestoneModal();
+
+      if (phase === 2 && !state.binomModeManual) {
+        state.binomMode = state.phaseProgress[2] >= 3 ? 'direkt' : 'guidad';
+      }
+
+      state.problem = generateProblem(phase);
+      state.feedback = null;
+      state.milestoneShown = false;
+      state.visualAutoPopped = false;
+
+      if (phase === 1) {
+        state.visualVisible = true;
+        state.visualState = 'efter';
+      } else if (phase === 2) {
+        state.visualVisible = true;
+        state.visualState = 'fore';
+      } else if (phase === 4) {
+        // Always keep the two-column layout visible for ALL problems in Fas 4!
+        state.visualVisible = true;
+        state.visualState = 'fore';
+      } else {
+        // Phase 3 hides visual by default and auto-pops on error/hint
+        state.visualVisible = false;
+        state.visualState = 'efter';
+      }
+
+      renderActivePhase();
+    }
+
+    function goToNextPhase() {
+      closeMilestoneModal();
+      if (state.currentTab < 4) {
+        switchTab(state.currentTab + 1);
+      }
+    }
+
+    function continueTrainingHere() {
+      closeMilestoneModal();
+      state.milestoneShown = false;
+      loadNewProblem();
+    }
+
+    function toggleRefPanel() {
+      const panel = document.getElementById('ref-panel');
+      panel.classList.toggle('hidden');
+    }
+
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      document.body.classList.toggle('dark-mode', state.darkMode);
+      document.getElementById('theme-toggle-btn').textContent = state.darkMode ? 'Ljust läge' : 'Mörkt läge';
+    }
+
+    function triggerScreenLock() {
+      const modal = document.getElementById('lock-modal');
+      const timerEl = document.getElementById('lock-timer');
+      state.lockSecondsRemaining = 120;
+      modal.classList.remove('hidden');
+
+      clearInterval(state.lockInterval);
+      state.lockInterval = setInterval(() => {
+        state.lockSecondsRemaining--;
+        const m = String(Math.floor(state.lockSecondsRemaining / 60)).padStart(2, '0');
+        const s = String(state.lockSecondsRemaining % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+        if (state.lockSecondsRemaining <= 0) {
+          unlockScreen();
+        }
+      }, 1000);
+    }
+
+    function unlockScreen() {
+      clearInterval(state.lockInterval);
+      state.consecutiveErrors = 0;
+      document.getElementById('lock-modal').classList.add('hidden');
+    }
+
+    // Keyboard Shortcuts (Hidden Shift+L teacher mode with zero orange UI indicator)
+    window.addEventListener('keydown', (e) => {
+      if (e.shiftKey && (e.key === 'L' || e.key === 'l')) {
+        e.preventDefault();
+        const lockModal = document.getElementById('lock-modal');
+        if (!lockModal.classList.contains('hidden')) {
+          unlockScreen();
+          return;
+        }
+        state.teacherMode = !state.teacherMode;
+        updatePhaseBadges();
+        return;
+      }
+
+      if (e.shiftKey && (e.key === 'F' || e.key === 'f')) {
+        e.preventDefault();
+        if (state.currentTab > 0) {
+          loadNewProblem();
+        }
+        return;
+      }
+
+      if (!document.getElementById('lock-modal').classList.contains('hidden')) return;
+      if (!document.getElementById('milestone-modal').classList.contains('hidden')) return;
+
+      // Hotkeys 1-4 for multiple choice in Phase 1
+      if (state.currentTab === 1 && state.problem && !state.problem.solved &&
+          (state.problem.subtype === 'identify_mult' || state.problem.subtype === 'cancel_x2_eq')) {
+        if (['1', '2', '3', '4'].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          if (idx < state.problem.choices.length) {
+            e.preventDefault();
+            submitPhase1Choice(idx);
+            return;
+          }
+        }
+      }
+
+      if (e.key === 'Enter' && state.currentTab > 0 && state.problem) {
+        e.preventDefault();
+        if (state.problem.solved) {
+          loadNewProblem();
+          return;
+        }
+        const phase = state.currentTab;
+        if (phase === 1) {
+          if (state.problem.subtype === 'combine_x_terms') submitPhase1Text();
+        } else if (phase === 2) {
+          if (state.binomMode === 'guidad' && state.problem.stepStage === 0) submitPhase2Cells();
+          else submitPhase2Final();
+        } else if (phase === 3) {
+          if (state.problem.stepStage === 0) submitExpandedEq();
+          else submitFinalEq();
+        } else if (phase === 4) {
+          if (state.problem.taskCategory === 'coeff_before_binom') {
+            if (state.problem.stepStage === 0) submitCoeffBinomStep1();
+            else submitCoeffBinomStep2();
+          } else if (state.problem.taskCategory === 'guided_minus' ||
+                     state.problem.taskCategory === 'single_minus_double' ||
+                     state.problem.taskCategory === 'double_minus_single') {
+            if (state.problem.stepStage === 0) submitMinusVariationStep1();
+            else if (state.problem.stepStage === 1) submitMinusVariationStep2();
+            else submitMinusVariationStep3();
+          } else if (state.problem.taskCategory === 'geometry_sides') {
+            if (state.problem.stepStage === 0) submitGeoStep0Setup();
+            else if (state.problem.stepStage === 1) submitGeoStep1Expand();
+            else if (state.problem.stepStage === 2) submitGeoStep2X();
+            else submitGeoStep3Sides();
+          } else {
+            submitPhase4Single();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updatePhaseBadges();
+      switchTab(0);
+    });
+  </script>
+</body>
+</html>
